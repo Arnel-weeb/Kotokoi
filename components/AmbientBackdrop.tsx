@@ -34,14 +34,14 @@ export function AmbientBackdrop({
           aria-hidden="true"
           className="pointer-events-none select-none absolute inset-x-0 top-0 z-[1] flex justify-center"
         >
-          <div className="relative w-full max-w-xl h-[244px] sm:rounded-b-[30px] rounded-b-[28px] overflow-hidden">
+          <div className="relative w-full max-w-xl h-[296px] sm:rounded-b-[30px] rounded-b-[28px] overflow-hidden">
             {/* Dark-mode low-contrast, low-exposure filtered banner */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={resolvedBanner}
               alt=""
               decoding="async"
-              className="hidden dark:block w-full h-full object-cover object-[center_22%]"
+              className="hidden dark:block w-full h-full object-cover object-[center_18%]"
               style={{
                 filter: "contrast(0.78) brightness(0.42) saturate(0.85)",
               }}
@@ -60,7 +60,7 @@ export function AmbientBackdrop({
               src={resolvedBanner}
               alt=""
               decoding="async"
-              className="block dark:hidden w-full h-full object-cover object-[center_22%] opacity-30"
+              className="block dark:hidden w-full h-full object-cover object-[center_18%] opacity-30"
               style={{
                 filter: "contrast(0.72) brightness(1.08) saturate(0.75)",
               }}

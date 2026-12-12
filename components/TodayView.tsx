@@ -478,7 +478,7 @@ export function TodayView({
       ) : null}
 
       {/* 3. Horizontally Scrollable + Long-Press Reorderable Category Strip + (+) Add Button */}
-      <div className="pt-4 space-y-1.5">
+      <div className="pt-14 space-y-1.5">
         {draggingCatId ? (
           <p className="text-[11px] font-medium text-[#F97316] px-1 animate-fade-in">
             Arrastra a izquierda o derecha para mover la categoría
