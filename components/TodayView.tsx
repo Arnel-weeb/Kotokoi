@@ -487,7 +487,7 @@ export function TodayView({
 
         <nav
           aria-label="Categorías"
-          className="flex items-center gap-2.5 overflow-x-auto no-scrollbar py-2 -my-2 px-0.5 -mx-0.5 select-none"
+          className="flex items-center gap-2.5 overflow-x-auto kotokoi-scrollbar pt-2 pb-3 -mt-2 px-0.5 -mx-0.5 select-none"
         >
           {/* "Todo" Tile */}
           <button

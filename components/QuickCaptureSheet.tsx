@@ -427,7 +427,7 @@ export function QuickCaptureSheet({
             ) : null}
 
             {/* Horizontally Scrollable Category Selector */}
-            <div className="mt-4 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <div className="mt-4 flex items-center gap-1.5 overflow-x-auto kotokoi-scrollbar pb-1.5">
               {categoryList.map((cat) => {
                 const active = effectiveArea === cat.id;
                 return (

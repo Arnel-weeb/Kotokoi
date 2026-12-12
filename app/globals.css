@@ -23,6 +23,34 @@
   scrollbar-width: none;
 }
 
+/* Barra deslizable fina visible en escritorio/web cuando hay desbordamiento horizontal */
+.kotokoi-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(249, 115, 22, 0.55) transparent;
+}
+.kotokoi-scrollbar::-webkit-scrollbar {
+  height: 5px;
+}
+.kotokoi-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+  border-radius: 9999px;
+}
+.kotokoi-scrollbar::-webkit-scrollbar-thumb {
+  background-color: rgba(163, 163, 163, 0.45);
+  border-radius: 9999px;
+}
+.kotokoi-scrollbar:hover::-webkit-scrollbar-thumb {
+  background-color: rgba(249, 115, 22, 0.85);
+}
+@media (pointer: coarse) {
+  .kotokoi-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .kotokoi-scrollbar {
+    scrollbar-width: none;
+  }
+}
+
 /* Safe area para PWA instalada en iOS/Android */
 .pb-safe {
   padding-bottom: max(1.25rem, env(safe-area-inset-bottom));

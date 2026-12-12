@@ -135,7 +135,7 @@ export function AreasInboxView({
 
       {/* Horizontally Scrollable Backlog Category Filter */}
       {!searchQuery.trim() ? (
-        <nav className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+        <nav className="flex items-center gap-1.5 overflow-x-auto kotokoi-scrollbar pb-1.5">
           <button
             type="button"
             onClick={() => setSelectedScope("all")}
