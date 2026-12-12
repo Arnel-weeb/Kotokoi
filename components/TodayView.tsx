@@ -24,6 +24,7 @@ export type TodayViewMode = "summary" | "slide";
 export interface TodayViewProps {
   tasks: Task[];
   todayKey: string;
+  userName?: string;
   isDemoData: boolean;
   showCompleted: boolean;
   viewMode: TodayViewMode;
@@ -67,6 +68,7 @@ function buildSubtitle(task: Task): string {
 export function TodayView({
   tasks,
   todayKey,
+  userName = "Koi Torres",
   isDemoData,
   showCompleted,
   viewMode,
@@ -277,7 +279,7 @@ export function TodayView({
             {formattedDateEs}
           </p>
           <h1 className="font-display text-[21px] font-semibold tracking-tight text-[#111111] dark:text-white leading-tight truncate">
-            Bienvenido, Koi Torres
+            Bienvenido, {userName || "Koi Torres"}
           </h1>
         </div>
 

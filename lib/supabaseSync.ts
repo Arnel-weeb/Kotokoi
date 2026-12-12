@@ -16,8 +16,8 @@ import { getSupabaseBrowserClient } from "./supabaseClient";
 export type CloudSyncState =
   | "local"
   | "connecting"
+  | "signed_out"
   | "synced"
-  | "anonymous_disabled"
   | "offline";
 
 interface DbTaskRow {
@@ -132,43 +132,147 @@ function rowToFocusSession(row: DbFocusSessionRow): FocusSessionRecord {
   };
 }
 
-export interface EnsureSessionResult {
+export interface AuthUserInfo {
+  userId: string;
+  email: string | null;
+}
+
+export interface AuthActionResult {
   userId: string | null;
-  state: CloudSyncState;
+  email: string | null;
+  error: string | null;
+  needsEmailConfirmation?: boolean;
+}
+
+function translateAuthError(message: string): string {
+  const m = message.toLowerCase();
+  if (m.includes("invalid login credentials")) {
+    return "Correo o contraseña incorrectos.";
+  }
+  if (m.includes("email not confirmed")) {
+    return "Debes confirmar tu correo antes de iniciar sesión.";
+  }
+  if (m.includes("already registered") || m.includes("already exists")) {
+    return "Ese correo ya está registrado. Inicia sesión.";
+  }
+  if (m.includes("password")) {
+    return "La contraseña debe tener al menos 6 caracteres.";
+  }
+  return "No se pudo completar la autenticación. Intenta de nuevo.";
 }
 
 /**
- * Ensures an authenticated Supabase session using Anonymous Sign-In so every
- * row is strictly protected by Postgres RLS (`auth.uid() = user_id`) with zero login friction.
+ * Reads an existing authenticated Supabase user session (no anonymous sign-in).
  */
-export async function ensureSupabaseSession(): Promise<EnsureSessionResult> {
+export async function getCurrentSupabaseUser(): Promise<AuthUserInfo | null> {
   const supabase = getSupabaseBrowserClient();
-  if (!supabase) return { userId: null, state: "local" };
-
+  if (!supabase) return null;
   try {
-    const { data: sessionData, error: sessionErr } =
-      await supabase.auth.getSession();
-    if (!sessionErr && sessionData.session?.user?.id) {
-      return { userId: sessionData.session.user.id, state: "synced" };
-    }
-
-    const { data: anonData, error: anonErr } =
-      await supabase.auth.signInAnonymously();
-    if (anonErr) {
-      const msg = (anonErr.message || "").toLowerCase();
-      if (msg.includes("anonymous") && msg.includes("disabled")) {
-        return { userId: null, state: "anonymous_disabled" };
-      }
-      return { userId: null, state: "offline" };
-    }
-
-    const uid = anonData.user?.id ?? anonData.session?.user?.id ?? null;
-    return uid
-      ? { userId: uid, state: "synced" }
-      : { userId: null, state: "offline" };
+    const { data, error } = await supabase.auth.getUser();
+    if (error || !data.user) return null;
+    return {
+      userId: data.user.id,
+      email: data.user.email ?? null,
+    };
   } catch {
-    return { userId: null, state: "offline" };
+    return null;
   }
+}
+
+export async function signInWithEmail(
+  email: string,
+  password: string
+): Promise<AuthActionResult> {
+  const supabase = getSupabaseBrowserClient();
+  if (!supabase) {
+    return {
+      userId: null,
+      email: null,
+      error: "Supabase no está configurado en este entorno.",
+    };
+  }
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email,
+    password,
+  });
+  if (error) {
+    return {
+      userId: null,
+      email: null,
+      error: translateAuthError(error.message),
+    };
+  }
+  return {
+    userId: data.user?.id ?? null,
+    email: data.user?.email ?? null,
+    error: null,
+  };
+}
+
+export async function signUpWithEmail(
+  email: string,
+  password: string,
+  displayName: string
+): Promise<AuthActionResult> {
+  const supabase = getSupabaseBrowserClient();
+  if (!supabase) {
+    return {
+      userId: null,
+      email: null,
+      error: "Supabase no está configurado en este entorno.",
+    };
+  }
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: {
+      data: { display_name: displayName },
+    },
+  });
+  if (error) {
+    return {
+      userId: null,
+      email: null,
+      error: translateAuthError(error.message),
+    };
+  }
+  const hasSession = Boolean(data.session?.user?.id);
+  return {
+    userId: hasSession ? data.session?.user?.id ?? null : null,
+    email: data.user?.email ?? email,
+    error: null,
+    needsEmailConfirmation: !hasSession,
+  };
+}
+
+export async function signOutSupabase(): Promise<void> {
+  const supabase = getSupabaseBrowserClient();
+  if (!supabase) return;
+  try {
+    await supabase.auth.signOut();
+  } catch {
+    // Ignore sign-out network errors
+  }
+}
+
+export function onSupabaseAuthChange(
+  callback: (user: AuthUserInfo | null) => void
+): () => void {
+  const supabase = getSupabaseBrowserClient();
+  if (!supabase) return () => {};
+  const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+    if (session?.user?.id) {
+      callback({
+        userId: session.user.id,
+        email: session.user.email ?? null,
+      });
+    } else {
+      callback(null);
+    }
+  });
+  return () => {
+    data.subscription.unsubscribe();
+  };
 }
 
 export interface CloudPlannerSnapshot {

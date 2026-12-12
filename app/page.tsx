@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Cloud, CloudOff, Moon, Smartphone, Sun } from "lucide-react";
+import { Moon, Smartphone, Sun, User } from "lucide-react";
 import {
   AppSettings,
   AppTab,
@@ -31,13 +31,15 @@ import { splitTranscribedTasks } from "../lib/voiceSplit";
 import { playCompleteChime, playFocusDoneChime } from "../lib/sound";
 import {
   CloudSyncState,
-  ensureSupabaseSession,
   fetchCloudPlannerData,
+  getCurrentSupabaseUser,
+  onSupabaseAuthChange,
   syncTasksDiffToCloud,
   upsertFocusSessionToCloud,
   upsertSettingsToCloud,
 } from "../lib/supabaseSync";
 import { KotokoiLogo } from "../components/KotokoiLogo";
+import { AuthModal } from "../components/AuthModal";
 import { AmbientBackdrop } from "../components/AmbientBackdrop";
 import { TodayView, TodayViewMode } from "../components/TodayView";
 import { AreasInboxView } from "../components/AreasInboxView";
@@ -74,7 +76,9 @@ export default function KairoPlannerPwa() {
   const toastTimerRef = useRef<number | null>(null);
   const lastUndoSnapshotRef = useRef<Task[] | null>(null);
   const [cloudUserId, setCloudUserId] = useState<string | null>(null);
+  const [cloudUserEmail, setCloudUserEmail] = useState<string | null>(null);
   const [cloudState, setCloudState] = useState<CloudSyncState>("connecting");
+  const [authModalOpen, setAuthModalOpen] = useState(false);
   const lastSyncedTasksRef = useRef<Task[]>([]);
   const cloudReadyRef = useRef<boolean>(false);
 
@@ -115,18 +119,18 @@ export default function KairoPlannerPwa() {
     lastSyncedTasksRef.current = stored.tasks;
     setHydrated(true);
 
-    // Connect to Supabase anonymously in background & reconcile cloud state
+    // Hydrate existing user session from Supabase & subscribe to auth changes
     let cancelled = false;
-    void (async () => {
-      const session = await ensureSupabaseSession();
-      if (cancelled) return;
-      if (!session.userId) {
-        setCloudState(session.state);
-        return;
-      }
-
-      setCloudUserId(session.userId);
-      const snapshot = await fetchCloudPlannerData(session.userId);
+    const loadForUser = async (
+      uid: string,
+      email: string | null,
+      fallbackTasks: Task[],
+      fallbackSettings: AppSettings
+    ) => {
+      setCloudUserId(uid);
+      setCloudUserEmail(email);
+      setCloudState("connecting");
+      const snapshot = await fetchCloudPlannerData(uid);
       if (cancelled) return;
 
       if (!snapshot) {
@@ -138,14 +142,10 @@ export default function KairoPlannerPwa() {
         lastSyncedTasksRef.current = snapshot.tasks;
         setTasks(snapshot.tasks);
         setIsDemoData(false);
-      } else if (stored.tasks.length > 0) {
-        const pushed = await syncTasksDiffToCloud(
-          session.userId,
-          [],
-          stored.tasks
-        );
+      } else if (fallbackTasks.length > 0) {
+        const pushed = await syncTasksDiffToCloud(uid, [], fallbackTasks);
         if (pushed) {
-          lastSyncedTasksRef.current = stored.tasks;
+          lastSyncedTasksRef.current = fallbackTasks;
         }
       }
 
@@ -156,12 +156,37 @@ export default function KairoPlannerPwa() {
       if (snapshot.settings) {
         setSettings(snapshot.settings);
       } else {
-        void upsertSettingsToCloud(session.userId, stored.settings);
+        void upsertSettingsToCloud(uid, fallbackSettings);
       }
 
       cloudReadyRef.current = true;
       setCloudState("synced");
+    };
+
+    void (async () => {
+      const currentUser = await getCurrentSupabaseUser();
+      if (cancelled) return;
+      if (currentUser) {
+        await loadForUser(
+          currentUser.userId,
+          currentUser.email,
+          stored.tasks,
+          stored.settings
+        );
+      } else {
+        setCloudState("signed_out");
+      }
     })();
+
+    const unsubscribeAuth = onSupabaseAuthChange((user) => {
+      if (cancelled) return;
+      if (!user) {
+        cloudReadyRef.current = false;
+        setCloudUserId(null);
+        setCloudUserEmail(null);
+        setCloudState("signed_out");
+      }
+    });
 
     const isDarkDom = document.documentElement.classList.contains("dark");
     setTheme(isDarkDom ? "dark" : "light");
@@ -191,6 +216,7 @@ export default function KairoPlannerPwa() {
 
     return () => {
       cancelled = true;
+      unsubscribeAuth();
       window.removeEventListener("beforeinstallprompt", onBeforeInstall);
     };
   }, []);
@@ -675,31 +701,32 @@ export default function KairoPlannerPwa() {
         </button>
 
         <div className="relative z-10 flex items-center gap-2">
-          <span
+          <button
+            type="button"
+            onClick={() => setAuthModalOpen(true)}
+            aria-label={cloudUserEmail ? "Mi cuenta" : "Iniciar sesión"}
             title={
-              cloudState === "synced"
-                ? "Sincronizado con Supabase"
-                : cloudState === "anonymous_disabled"
-                ? "Modo local (habilita Anonymous Sign-Ins en Supabase)"
-                : cloudState === "connecting"
-                ? "Conectando con Supabase…"
-                : "Modo local / sin conexión"
+              cloudUserEmail
+                ? `${cloudUserEmail} (Sincronizado)`
+                : "Iniciar sesión para sincronizar en la nube"
             }
-            aria-label={
-              cloudState === "synced" ? "Nube activa" : "Modo local"
-            }
-            className={`w-9 h-9 rounded-full border flex items-center justify-center transition-colors ${
-              cloudState === "synced"
-                ? "bg-white dark:bg-[#1B1B1B] border-[#EAEAEA] dark:border-[#262626] text-[#16A34A]"
-                : "bg-white dark:bg-[#1B1B1B] border-[#EAEAEA] dark:border-[#262626] text-[#8E8E93]"
+            className={`relative h-9 rounded-full border flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition-all shadow-xs ${
+              cloudUserEmail
+                ? "w-9 bg-white dark:bg-[#1B1B1B] border-[#EAEAEA] dark:border-[#262626] text-[#111111] dark:text-white"
+                : "px-3 bg-[#111111] dark:bg-white text-white dark:text-[#111111] border-transparent text-xs font-semibold"
             }`}
           >
-            {cloudState === "synced" ? (
-              <Cloud className="w-4 h-4" />
+            <User className="w-4 h-4" />
+            {cloudUserEmail ? (
+              <span
+                className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-[#FAFAFA] dark:border-[#111111] ${
+                  cloudState === "synced" ? "bg-[#16A34A]" : "bg-[#F97316]"
+                }`}
+              />
             ) : (
-              <CloudOff className="w-4 h-4" />
+              <span>Entrar</span>
             )}
-          </span>
+          </button>
 
           {deferredPrompt ? (
             <button
@@ -739,6 +766,7 @@ export default function KairoPlannerPwa() {
           <TodayView
             tasks={tasks}
             todayKey={todayKey}
+            userName={settings.userName}
             isDemoData={isDemoData}
             showCompleted={settings.showCompleted}
             viewMode={todayViewMode}
@@ -847,6 +875,61 @@ export default function KairoPlannerPwa() {
         onCompleteTask={handleCompleteFromFocus}
         onToggleSubtask={handleToggleSubtask}
         onLogSession={handleLogFocusSession}
+      />
+
+      <AuthModal
+        open={authModalOpen}
+        isDark={theme === "dark"}
+        userEmail={cloudUserEmail}
+        userName={settings.userName}
+        onClose={() => setAuthModalOpen(false)}
+        onUpdateUserName={(name) =>
+          setSettings((prev) => ({ ...prev, userName: name }))
+        }
+        onSignedIn={(uid, email, signupName) => {
+          setCloudUserId(uid);
+          setCloudUserEmail(email);
+          setCloudState("connecting");
+          const nextSettings = signupName
+            ? { ...settings, userName: signupName }
+            : settings;
+          if (signupName) {
+            setSettings(nextSettings);
+          }
+          void (async () => {
+            const snapshot = await fetchCloudPlannerData(uid);
+            if (!snapshot) {
+              setCloudState("offline");
+              return;
+            }
+            if (snapshot.tasks.length > 0) {
+              lastSyncedTasksRef.current = snapshot.tasks;
+              setTasks(snapshot.tasks);
+              setIsDemoData(false);
+            } else if (tasks.length > 0) {
+              const ok = await syncTasksDiffToCloud(uid, [], tasks);
+              if (ok) lastSyncedTasksRef.current = tasks;
+            }
+            if (snapshot.focusHistory.length > 0) {
+              setFocusHistory(snapshot.focusHistory);
+            }
+            if (snapshot.settings && !signupName) {
+              setSettings(snapshot.settings);
+            } else {
+              void upsertSettingsToCloud(uid, nextSettings);
+            }
+            cloudReadyRef.current = true;
+            setCloudState("synced");
+            showToast("Sesión iniciada · Nube activa");
+          })();
+        }}
+        onSignedOut={() => {
+          cloudReadyRef.current = false;
+          setCloudUserId(null);
+          setCloudUserEmail(null);
+          setCloudState("signed_out");
+          showToast("Sesión cerrada");
+        }}
       />
     </div>
   );
