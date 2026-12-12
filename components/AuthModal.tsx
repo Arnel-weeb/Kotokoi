@@ -22,7 +22,6 @@ import { DEFAULT_AVATAR_IMAGE, DEFAULT_BANNER_IMAGE } from "../lib/storage";
 import { KotokoiLogo } from "./KotokoiLogo";
 import {
   signInWithEmail,
-  signInWithGoogle,
   signOutSupabase,
   signUpWithEmail,
 } from "../lib/supabaseSync";
@@ -75,29 +74,6 @@ function compressImageFileToDataUrl(
     };
     reader.readAsDataURL(file);
   });
-}
-
-function GoogleIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className="w-4 h-4 shrink-0">
-      <path
-        fill="#4285F4"
-        d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47a5.53 5.53 0 0 1-2.4 3.63v3h3.88c2.27-2.09 3.54-5.17 3.54-8.87Z"
-      />
-      <path
-        fill="#34A853"
-        d="M12 24c3.24 0 5.95-1.07 7.94-2.86l-3.88-3c-1.08.72-2.46 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.96H1.27v3.09A12 12 0 0 0 12 24Z"
-      />
-      <path
-        fill="#FBBC05"
-        d="M5.28 14.33A7.22 7.22 0 0 1 4.9 12c0-.81.14-1.6.38-2.33V6.58H1.27A12 12 0 0 0 0 12c0 1.94.46 3.77 1.27 5.42l4.01-3.09Z"
-      />
-      <path
-        fill="#EA4335"
-        d="M12 4.75c1.76 0 3.34.61 4.58 1.8l3.43-3.43C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.27 6.58l4.01 3.09c.95-2.85 3.6-4.92 6.72-4.92Z"
-      />
-    </svg>
-  );
 }
 
 export function AuthModal({
@@ -187,23 +163,6 @@ export function AuthModal({
         }
       }
     } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleGoogleSignIn = async () => {
-    setErrorMsg(null);
-    setInfoMsg(null);
-    setLoading(true);
-    try {
-      const res = await signInWithGoogle();
-      if (res.error) {
-        setErrorMsg(res.error);
-        setLoading(false);
-      }
-      // On success, browser redirects to Google OAuth
-    } catch {
-      setErrorMsg("No se pudo conectar con Google.");
       setLoading(false);
     }
   };
@@ -503,25 +462,6 @@ export function AuthModal({
         ) : (
           /* ================= SIGN-IN / SIGN-UP VIEW ================= */
           <div className="mt-5 space-y-3.5">
-            {/* Google OAuth Button */}
-            <button
-              type="button"
-              onClick={() => void handleGoogleSignIn()}
-              disabled={loading}
-              className="w-full h-11 rounded-xl bg-white dark:bg-[#242424] hover:bg-[#F5F5F5] dark:hover:bg-[#2C2C2C] text-[#111111] dark:text-white border border-[#E5E5E5] dark:border-[#333333] text-sm font-semibold inline-flex items-center justify-center gap-2.5 shadow-2xs cursor-pointer active:scale-[0.98] transition-all disabled:opacity-50"
-            >
-              <GoogleIcon />
-              <span>Continuar con Google</span>
-            </button>
-
-            <div className="flex items-center gap-3">
-              <div className="flex-1 h-px bg-[#EAEAEA] dark:bg-[#2A2A2A]" />
-              <span className="text-[11px] font-medium text-[#8E8E93]">
-                o con correo
-              </span>
-              <div className="flex-1 h-px bg-[#EAEAEA] dark:bg-[#2A2A2A]" />
-            </div>
-
             {/* Mode Switcher */}
             <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#F5F5F5] dark:bg-[#141414]">
               <button

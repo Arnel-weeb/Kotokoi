@@ -203,28 +203,6 @@ export async function getCurrentSupabaseUser(): Promise<AuthUserInfo | null> {
   }
 }
 
-export async function signInWithGoogle(): Promise<{ error: string | null }> {
-  const supabase = getSupabaseBrowserClient();
-  if (!supabase) {
-    return { error: "Supabase no está configurado en este entorno." };
-  }
-  const redirectTo =
-    typeof window !== "undefined" ? window.location.origin : undefined;
-  const { error } = await supabase.auth.signInWithOAuth({
-    provider: "google",
-    options: {
-      redirectTo,
-      queryParams: {
-        prompt: "select_account",
-      },
-    },
-  });
-  if (error) {
-    return { error: "No se pudo iniciar sesión con Google. Verifica el proveedor en Supabase." };
-  }
-  return { error: null };
-}
-
 export async function signInWithEmail(
   email: string,
   password: string
