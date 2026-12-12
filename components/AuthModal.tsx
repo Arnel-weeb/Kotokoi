@@ -288,6 +288,73 @@ export function AuthModal({
           </button>
         </div>
 
+        {/* Customizable User Profile Photo */}
+        <div className="mt-3 p-3 rounded-2xl bg-[#FAFAFA] dark:bg-[#141414] border border-[#EAEAEA] dark:border-[#262626] flex items-center gap-3">
+          <div className="relative w-12 h-12 rounded-xl overflow-hidden bg-[#1B1B1B] border border-[#E5E5E5] dark:border-[#2A2A2A] shrink-0">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={avatarImage || DEFAULT_AVATAR_IMAGE}
+              alt="Foto de perfil"
+              className="w-full h-full object-cover"
+            />
+          </div>
+
+          <div className="flex-1 min-w-0">
+            <p className="text-xs font-semibold text-[#111111] dark:text-white">
+              Foto de perfil
+            </p>
+            <p className="text-[11px] text-[#737373] dark:text-[#8E8E93] truncate">
+              Tu avatar en la cabecera
+            </p>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            <input
+              ref={avatarInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (!file) return;
+                void compressImageFileToDataUrl(file, 320, 0.82)
+                  .then((dataUrl) => {
+                    onChangeAvatarImage(dataUrl);
+                    setInfoMsg("Foto de perfil actualizada.");
+                  })
+                  .catch(() => {
+                    setErrorMsg("No se pudo cargar esa foto de perfil.");
+                  });
+              }}
+            />
+            <button
+              type="button"
+              onClick={() => avatarInputRef.current?.click()}
+              aria-label="Cambiar foto de perfil"
+              title="Subir foto de perfil"
+              className="h-8 px-2.5 rounded-lg bg-[#F97316] hover:bg-[#EA580C] text-white text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer active:scale-95 transition-all"
+            >
+              <Camera className="w-3.5 h-3.5" />
+              <span>Cambiar</span>
+            </button>
+            {avatarImage !== DEFAULT_AVATAR_IMAGE ? (
+              <button
+                type="button"
+                onClick={() => {
+                  onChangeAvatarImage(DEFAULT_AVATAR_IMAGE);
+                  setInfoMsg("Foto de perfil restaurada.");
+                }}
+                aria-label="Restaurar foto de perfil"
+                title="Restaurar foto original"
+                className="w-8 h-8 rounded-lg bg-[#EAEAEA] dark:bg-[#262626] text-[#525252] dark:text-[#D4D4D4] flex items-center justify-center cursor-pointer active:scale-95 transition-all"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+              </button>
+            ) : null}
+          </div>
+        </div>
+
         {/* Customizable User Header Background (with low-contrast & low-exposure filter preview) */}
         <div className="mt-3 p-3 rounded-2xl bg-[#FAFAFA] dark:bg-[#141414] border border-[#EAEAEA] dark:border-[#262626] flex items-center gap-3">
           <div className="relative w-16 h-11 rounded-xl overflow-hidden bg-[#1B1B1B] border border-[#E5E5E5] dark:border-[#2A2A2A] shrink-0">
@@ -362,44 +429,23 @@ export function AuthModal({
           /* ================= SIGNED-IN ACCOUNT VIEW ================= */
           <div className="mt-5 space-y-4">
             <div className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-[#FAFAFA] dark:bg-[#141414] border border-[#EAEAEA] dark:border-[#262626]">
-              <div className="relative shrink-0">
-                <input
-                  ref={avatarInputRef}
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    e.target.value = "";
-                    if (!file) return;
-                    void compressImageFileToDataUrl(file, 320, 0.82)
-                      .then((dataUrl) => {
-                        onChangeAvatarImage(dataUrl);
-                        setInfoMsg("Foto de perfil actualizada.");
-                      })
-                      .catch(() => {
-                        setErrorMsg("No se pudo cargar esa foto de perfil.");
-                      });
-                  }}
+              <button
+                type="button"
+                onClick={() => avatarInputRef.current?.click()}
+                aria-label="Cambiar foto de perfil"
+                title="Cambiar foto de perfil"
+                className="relative group w-12 h-12 rounded-xl overflow-hidden cursor-pointer shrink-0 block"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={avatarImage || DEFAULT_AVATAR_IMAGE}
+                  alt={userName}
+                  className="w-full h-full object-cover"
                 />
-                <button
-                  type="button"
-                  onClick={() => avatarInputRef.current?.click()}
-                  aria-label="Cambiar foto de perfil"
-                  title="Cambiar foto de perfil"
-                  className="relative group w-14 h-14 rounded-xl overflow-hidden cursor-pointer block"
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={avatarImage || DEFAULT_AVATAR_IMAGE}
-                    alt={userName}
-                    className="w-full h-full object-cover"
-                  />
-                  <span className="absolute inset-0 bg-black/45 opacity-0 group-hover:opacity-100 flex items-center justify-center text-white transition-opacity">
-                    <Camera className="w-4 h-4" />
-                  </span>
-                </button>
-              </div>
+                <span className="absolute inset-0 bg-black/45 opacity-0 group-hover:opacity-100 flex items-center justify-center text-white transition-opacity">
+                  <Camera className="w-4 h-4" />
+                </span>
+              </button>
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold text-[#111111] dark:text-white truncate">
                   {userName || "Usuario"}
@@ -407,19 +453,10 @@ export function AuthModal({
                 <p className="text-xs text-[#737373] dark:text-[#8E8E93] truncate">
                   {userEmail}
                 </p>
-                <div className="mt-1 flex items-center gap-2">
-                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#16A34A]">
-                    <Cloud className="w-3 h-3" />
-                    Nube activa
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => avatarInputRef.current?.click()}
-                    className="text-[11px] font-semibold text-[#F97316] hover:underline cursor-pointer"
-                  >
-                    Cambiar foto
-                  </button>
-                </div>
+                <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-[#16A34A]">
+                  <Cloud className="w-3 h-3" />
+                  Nube activa
+                </span>
               </div>
             </div>
 
