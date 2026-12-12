@@ -62,9 +62,8 @@ export function DualTaskAddBar({
     subtasksMode,
     enableSubtasksMode,
     liveSubtasks,
+    liveStage,
     isCheckingSegment,
-    pauseCount,
-    silenceReady,
     isSpeaking,
     toggleRecording,
   } = useVoiceRecorder({
@@ -107,8 +106,12 @@ export function DualTaskAddBar({
           }
           title={isRecording ? "Detener grabación" : "Dictar por voz"}
           className={`flex-1 h-12 rounded-2xl shadow-[0_8px_20px_-6px_rgba(22,10,2,0.36)] flex items-center justify-center gap-2 cursor-pointer active:scale-[0.97] transition-all disabled:cursor-wait ${
-            isRecording && subtasksMode && silenceReady
-              ? "bg-[#2F7D57] text-[#FFFFFF] ring-2 ring-[#86EFAC]/85"
+            isRecording &&
+            subtasksMode &&
+            (liveStage === "processing" || isCheckingSegment)
+              ? "bg-[#D97706] text-[#FFFFFF] ring-2 ring-[#FDE68A]/85"
+              : isRecording && subtasksMode && liveStage === "saved"
+              ? "bg-[#15803D] text-[#FFFFFF] ring-2 ring-[#86EFAC]/85"
               : isRecording
               ? "bg-[#C23B2B] text-[#FFFFFF] ring-2 ring-[#FCA5A5]/75"
               : isTranscribing
@@ -148,75 +151,74 @@ export function DualTaskAddBar({
         </div>
       ) : null}
 
-      {/* Live Subtasks Card + Silence-Pause Indicator — ONLY shown once subtasks mode is active */}
+      {/* 2-Stage Live Subtasks Card: Amber "Escuchado · procesando" -> Green "Procesada · di la siguiente" */}
       {isRecording && subtasksMode ? (
         <div
           role="status"
           aria-live="polite"
-          className={`rounded-xl px-3 py-2.5 space-y-2 text-xs font-mono transition-all duration-200 border shadow-sm animate-fade-in ${
-            silenceReady
-              ? "bg-[#1F5138]/95 border-[#6EE7B7]/60 text-[#ECFDF5]"
-              : "bg-[#111111]/92 border-white/12 text-[#FFFFFF]"
-          }`}
+          className="rounded-2xl bg-[#161616]/95 border border-white/15 text-white px-3 py-2.5 space-y-2 text-xs font-mono shadow-sm animate-fade-in"
         >
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              {silenceReady ? (
+            <span className="inline-flex items-center gap-1.5 font-semibold text-[#F97316]">
+              <Layers className="w-3.5 h-3.5" />
+              Subtareas ({liveSubtasks.length})
+            </span>
+
+            <span
+              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition-all ${
+                liveStage === "processing" || isCheckingSegment
+                  ? "bg-[#D97706] text-white"
+                  : liveStage === "saved"
+                  ? "bg-[#15803D] text-white"
+                  : "bg-white/10 text-white/85"
+              }`}
+            >
+              {liveStage === "processing" || isCheckingSegment ? (
                 <>
-                  <span className="w-4 h-4 rounded-full bg-[#34D399] text-[#064E3B] flex items-center justify-center shrink-0">
-                    <Check className="w-3 h-3 stroke-[3]" />
-                  </span>
-                  <span className="font-semibold truncate">
-                    Pausa lista · di la siguiente subtarea
-                  </span>
+                  <Loader2 className="w-3 h-3 animate-spin" />
+                  <span>Escuchado · procesando…</span>
                 </>
-              ) : isCheckingSegment ? (
+              ) : liveStage === "saved" ? (
                 <>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#F97316] shrink-0" />
-                  <span className="truncate opacity-90">Guardando subtarea…</span>
+                  <Check className="w-3 h-3 stroke-[3]" />
+                  <span>Procesada · di la siguiente</span>
                 </>
               ) : (
                 <>
                   <span
-                    className={`w-2 h-2 rounded-full shrink-0 ${
+                    className={`w-1.5 h-1.5 rounded-full ${
                       isSpeaking
                         ? "bg-[#F97316] animate-ping"
-                        : "bg-[#A3A3A3]/70"
+                        : "bg-white/50"
                     }`}
                   />
-                  <span className="truncate opacity-90">
-                    Subtareas ({liveSubtasks.length}) · haz silencio para separar
-                  </span>
+                  <span>Escuchando subtarea…</span>
                 </>
               )}
-            </div>
-
-            {pauseCount > 0 ? (
-              <span
-                className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
-                  silenceReady
-                    ? "bg-[#34D399]/25 text-[#A7F3D0]"
-                    : "bg-white/10 text-[#FFFFFF]"
-                }`}
-              >
-                {pauseCount} {pauseCount === 1 ? "pausa" : "pausas"}
-              </span>
-            ) : null}
+            </span>
           </div>
 
-          {liveSubtasks.length > 0 ? (
+          {liveSubtasks.length > 0 ||
+          liveStage === "processing" ||
+          isCheckingSegment ? (
             <ul className="space-y-1">
               {liveSubtasks.map((sub, idx) => (
                 <li
                   key={`${idx}-${sub}`}
-                  className="flex items-center gap-2 bg-white/10 rounded-lg px-2 py-1"
+                  className="flex items-center gap-2 bg-[#15803D]/20 border border-[#34D399]/30 rounded-lg px-2 py-1"
                 >
-                  <span className="text-[10px] font-bold text-[#F97316]">
-                    {idx + 1}.
+                  <span className="w-4 h-4 rounded-full bg-[#16A34A] text-white flex items-center justify-center shrink-0">
+                    <Check className="w-2.5 h-2.5 stroke-[3]" />
                   </span>
                   <span className="truncate">{sub}</span>
                 </li>
               ))}
+              {liveStage === "processing" || isCheckingSegment ? (
+                <li className="flex items-center gap-2 bg-[#D97706]/20 border border-[#F59E0B]/35 rounded-lg px-2 py-1 text-[#FDE68A] animate-pulse">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                  <span>Procesando subtarea #{liveSubtasks.length + 1}…</span>
+                </li>
+              ) : null}
             </ul>
           ) : null}
         </div>

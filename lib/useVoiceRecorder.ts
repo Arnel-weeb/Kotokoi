@@ -15,6 +15,8 @@ export interface UseVoiceRecorderOptions {
   maxDurationSec?: number;
 }
 
+export type LiveSubtaskStage = "listening" | "processing" | "saved";
+
 export interface UseVoiceRecorderResult {
   status: VoiceRecorderStatus;
   elapsedSec: number;
@@ -25,6 +27,8 @@ export interface UseVoiceRecorderResult {
   enableSubtasksMode: () => void;
   /** Live subtasks recognized after each silence pause during recording (works in Opera & all browsers) */
   liveSubtasks: string[];
+  /** Explicit 3-step visual stage: listening -> processing (silence done) -> saved (transcribed) */
+  liveStage: LiveSubtaskStage;
   /** True while a short speech segment is being transcribed live */
   isCheckingSegment: boolean;
   /** Number of deliberate silences (>= ~0.85s) detected after entering subtasks mode */
@@ -158,6 +162,7 @@ export function useVoiceRecorder({
   const [isSupported, setIsSupported] = useState<boolean>(true);
   const [subtasksMode, setSubtasksMode] = useState<boolean>(false);
   const [liveSubtasks, setLiveSubtasks] = useState<string[]>([]);
+  const [liveStage, setLiveStage] = useState<LiveSubtaskStage>("listening");
   const [isCheckingSegment, setIsCheckingSegment] = useState<boolean>(false);
   const [pauseCount, setPauseCount] = useState<number>(0);
   const [silenceReady, setSilenceReady] = useState<boolean>(false);
@@ -172,6 +177,7 @@ export function useVoiceRecorder({
   const silenceIntervalRef = useRef<number | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
   const subtasksModeRef = useRef<boolean>(false);
+  const discardSegmentRef = useRef<boolean>(false);
   const liveSubtasksRef = useRef<string[]>([]);
   const isRecordingSessionActiveRef = useRef<boolean>(false);
   const pauseTimestampsRef = useRef<number[]>([]);
@@ -251,8 +257,21 @@ export function useVoiceRecorder({
   const enableSubtasksMode = useCallback(() => {
     if (subtasksModeRef.current) return;
     subtasksModeRef.current = true;
+    // Discard whatever was already buffered in the rolling segment BEFORE entering subtasks mode
+    discardSegmentRef.current = true;
+    if (
+      segmentRecorderRef.current &&
+      segmentRecorderRef.current.state === "recording"
+    ) {
+      try {
+        segmentRecorderRef.current.stop();
+      } catch {
+        // Ignore
+      }
+    }
     if (mountedRef.current) {
       setSubtasksMode(true);
+      setLiveStage("listening");
     }
   }, []);
 
@@ -282,10 +301,12 @@ export function useVoiceRecorder({
     }
     segmentRecorderRef.current = null;
     subtasksModeRef.current = false;
+    discardSegmentRef.current = false;
     if (mountedRef.current) {
       setIsSpeaking(false);
       setSilenceReady(false);
       setIsCheckingSegment(false);
+      setLiveStage("listening");
       setSubtasksMode(false);
     }
   }, []);
@@ -486,8 +507,10 @@ export function useVoiceRecorder({
       setElapsedSec(0);
       setSubtasksMode(false);
       subtasksModeRef.current = false;
+      discardSegmentRef.current = false;
       setLiveSubtasks([]);
       liveSubtasksRef.current = [];
+      setLiveStage("listening");
       setIsCheckingSegment(false);
       setPauseCount(0);
       setSilenceReady(false);
@@ -515,9 +538,16 @@ export function useVoiceRecorder({
 
       const transcribeLiveSegment = async (segBlob: Blob, segExt: string) => {
         if (!mountedRef.current || !isRecordingSessionActiveRef.current) return;
-        if (segBlob.size < 1000) return;
+        if (segBlob.size < 1000) {
+          if (subtasksModeRef.current) setLiveStage("listening");
+          return;
+        }
 
+        const wasSubtasksMode = subtasksModeRef.current;
         setIsCheckingSegment(true);
+        if (wasSubtasksMode) {
+          setLiveStage("processing");
+        }
         try {
           const fd = new FormData();
           fd.append("file", segBlob, `segment.${segExt}`);
@@ -533,7 +563,10 @@ export function useVoiceRecorder({
             isRecord(data) && typeof data.text === "string"
               ? data.text.trim()
               : "";
-          if (!segText) return;
+          if (!segText) {
+            if (subtasksModeRef.current) setLiveStage("listening");
+            return;
+          }
 
           if (!subtasksModeRef.current) {
             const match = segText.match(SUBTASK_TRIGGER_RE);
@@ -548,16 +581,24 @@ export function useVoiceRecorder({
                 liveSubtasksRef.current = [...liveSubtasksRef.current, firstSub];
                 setLiveSubtasks([...liveSubtasksRef.current]);
               }
+              setSilenceReady(true);
+              setLiveStage("saved");
             }
           } else {
             const nextSub = cleanLiveSubtaskText(segText);
             if (nextSub) {
               liveSubtasksRef.current = [...liveSubtasksRef.current, nextSub];
               setLiveSubtasks([...liveSubtasksRef.current]);
+              setSilenceReady(true);
+              setLiveStage("saved");
+            } else {
+              setLiveStage("listening");
             }
           }
         } catch {
-          // Non-blocking live preview
+          if (mountedRef.current && subtasksModeRef.current) {
+            setLiveStage("listening");
+          }
         } finally {
           if (mountedRef.current) {
             setIsCheckingSegment(false);
@@ -585,9 +626,11 @@ export function useVoiceRecorder({
             const segExt = extensionFromMime(mime, format.extension);
             const blob = new Blob(segChunks, { type: mime });
             const hadSpeech = segmentHadSpeech;
+            const shouldDiscard = discardSegmentRef.current;
+            discardSegmentRef.current = false;
             if (isRecordingSessionActiveRef.current) {
               startNextSegmentRecorder();
-              if (hadSpeech) {
+              if (hadSpeech && !shouldDiscard) {
                 void transcribeLiveSegment(blob, segExt);
               }
             }
@@ -656,6 +699,9 @@ export function useVoiceRecorder({
               if (pauseRegisteredForCurrentSilence) {
                 pauseRegisteredForCurrentSilence = false;
                 setSilenceReady(false);
+                if (subtasksModeRef.current) {
+                  setLiveStage("listening");
+                }
               }
               setIsSpeaking(true);
             } else if (rms < silenceThreshold) {
@@ -669,6 +715,11 @@ export function useVoiceRecorder({
                   const pauseSec = Number(((now - startedAt) / 1000).toFixed(2));
                   pauseTimestampsRef.current.push(pauseSec);
 
+                  if (subtasksModeRef.current) {
+                    setPauseCount((c) => c + 1);
+                    setLiveStage("processing");
+                  }
+
                   // Flush rolling segment to Whisper live so "subtarea" & each subtask appear immediately
                   if (
                     segmentRecorderRef.current &&
@@ -679,11 +730,6 @@ export function useVoiceRecorder({
                     } catch {
                       // Ignore
                     }
-                  }
-
-                  if (subtasksModeRef.current) {
-                    setPauseCount((c) => c + 1);
-                    setSilenceReady(true);
                   }
                 }
               }
@@ -737,6 +783,7 @@ export function useVoiceRecorder({
     subtasksMode,
     enableSubtasksMode,
     liveSubtasks,
+    liveStage,
     isCheckingSegment,
     pauseCount,
     silenceReady,

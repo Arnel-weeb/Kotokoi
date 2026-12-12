@@ -47,9 +47,8 @@ export function BottomNav({
     subtasksMode,
     enableSubtasksMode,
     liveSubtasks,
+    liveStage,
     isCheckingSegment,
-    pauseCount,
-    silenceReady,
     isSpeaking,
     toggleRecording,
   } = useVoiceRecorder({
@@ -84,7 +83,7 @@ export function BottomNav({
               aria-live="polite"
               className="pointer-events-auto w-full rounded-2xl bg-[#161616]/95 border border-white/15 text-white p-3 shadow-2xl space-y-2 animate-fade-in"
             >
-              {/* Status header */}
+              {/* 2-Stage Status Header: (1) Amber "Escuchado · procesando" -> (2) Green "✓ Procesada · di la siguiente" */}
               <div className="flex items-center justify-between gap-2 text-xs font-mono">
                 <span className="inline-flex items-center gap-1.5 font-semibold text-[#F97316]">
                   <Layers className="w-3.5 h-3.5" />
@@ -93,20 +92,22 @@ export function BottomNav({
 
                 <span
                   className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition-all ${
-                    silenceReady
+                    liveStage === "processing" || isCheckingSegment
+                      ? "bg-[#D97706] text-white"
+                      : liveStage === "saved"
                       ? "bg-[#15803D] text-white"
                       : "bg-white/10 text-white/85"
                   }`}
                 >
-                  {silenceReady ? (
+                  {liveStage === "processing" || isCheckingSegment ? (
+                    <>
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                      <span>Escuchado · procesando…</span>
+                    </>
+                  ) : liveStage === "saved" ? (
                     <>
                       <Check className="w-3 h-3 stroke-[3]" />
-                      <span>Pausa lista · di la siguiente</span>
-                    </>
-                  ) : isCheckingSegment ? (
-                    <>
-                      <Loader2 className="w-3 h-3 animate-spin text-[#F97316]" />
-                      <span>Guardando…</span>
+                      <span>Procesada · di la siguiente</span>
                     </>
                   ) : (
                     <>
@@ -117,30 +118,35 @@ export function BottomNav({
                             : "bg-white/50"
                         }`}
                       />
-                      <span>
-                        {pauseCount > 0
-                          ? `Pausas: ${pauseCount}`
-                          : "Haz silencio para separar"}
-                      </span>
+                      <span>Escuchando subtarea…</span>
                     </>
                   )}
                 </span>
               </div>
 
-              {/* Live Subtasks Saved List */}
-              {liveSubtasks.length > 0 ? (
-                <ul className="space-y-1 max-h-32 overflow-y-auto pr-0.5">
+              {/* Live Subtasks List + In-Flight Processing Placeholder */}
+              {liveSubtasks.length > 0 ||
+              liveStage === "processing" ||
+              isCheckingSegment ? (
+                <ul className="space-y-1 max-h-36 overflow-y-auto pr-0.5">
                   {liveSubtasks.map((sub, idx) => (
                     <li
                       key={`${idx}-${sub}`}
-                      className="flex items-center gap-2 text-xs bg-white/[0.06] rounded-lg px-2.5 py-1.5 animate-fade-in"
+                      className="flex items-center gap-2 text-xs bg-[#15803D]/20 border border-[#34D399]/30 rounded-lg px-2.5 py-1.5 animate-fade-in"
                     >
-                      <span className="w-4 h-4 rounded-full bg-[#F97316]/25 text-[#FB923C] text-[10px] font-mono font-bold flex items-center justify-center shrink-0">
-                        {idx + 1}
+                      <span className="w-4 h-4 rounded-full bg-[#16A34A] text-white flex items-center justify-center shrink-0">
+                        <Check className="w-2.5 h-2.5 stroke-[3]" />
                       </span>
                       <span className="truncate text-white/95">{sub}</span>
                     </li>
                   ))}
+
+                  {liveStage === "processing" || isCheckingSegment ? (
+                    <li className="flex items-center gap-2 text-xs bg-[#D97706]/20 border border-[#F59E0B]/35 rounded-lg px-2.5 py-1.5 text-[#FDE68A] animate-pulse">
+                      <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                      <span>Procesando subtarea #{liveSubtasks.length + 1}…</span>
+                    </li>
+                  ) : null}
                 </ul>
               ) : null}
             </div>
@@ -181,7 +187,11 @@ export function BottomNav({
           disabled={isTranscribing}
           aria-label={isRecording ? "Detener dictado" : "Hablar"}
           className={`w-[58px] h-[56px] rounded-full flex flex-col items-center justify-center gap-0.5 transition-all cursor-pointer active:scale-90 disabled:cursor-wait ${
-            isRecording && subtasksMode && silenceReady
+            isRecording &&
+            subtasksMode &&
+            (liveStage === "processing" || isCheckingSegment)
+              ? "bg-[#D97706] text-white"
+              : isRecording && subtasksMode && liveStage === "saved"
               ? "bg-[#15803D] text-white"
               : isRecording
               ? "bg-[#DC2626] text-white animate-pulse"
