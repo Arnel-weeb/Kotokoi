@@ -26,6 +26,7 @@ import {
   DEFAULT_SETTINGS,
   THEME_KEY,
   createId,
+  createUserStarterTasks,
   loadPlannerData,
   savePlannerData,
 } from "../lib/storage";
@@ -139,8 +140,18 @@ export default function KairoPlannerPwa() {
         return;
       }
 
-      lastSyncedTasksRef.current = snapshot.tasks;
-      setTasks(snapshot.tasks);
+      const isNewAccount = !snapshot.settings && snapshot.tasks.length === 0;
+      const resolvedTasks = isNewAccount
+        ? createUserStarterTasks(today)
+        : snapshot.tasks;
+
+      if (isNewAccount) {
+        const pushed = await syncTasksDiffToCloud(uid, [], resolvedTasks);
+        lastSyncedTasksRef.current = pushed ? resolvedTasks : [];
+      } else {
+        lastSyncedTasksRef.current = resolvedTasks;
+      }
+      setTasks(resolvedTasks);
       setIsDemoData(false);
 
       if (snapshot.settings) {
@@ -671,8 +682,18 @@ export default function KairoPlannerPwa() {
           setCloudState("offline");
           return;
         }
-        lastSyncedTasksRef.current = snapshot.tasks;
-        setTasks(snapshot.tasks);
+        const isNewAccount = !snapshot.settings && snapshot.tasks.length === 0;
+        const resolvedTasks = isNewAccount
+          ? createUserStarterTasks(todayKey)
+          : snapshot.tasks;
+
+        if (isNewAccount) {
+          const pushed = await syncTasksDiffToCloud(uid, [], resolvedTasks);
+          lastSyncedTasksRef.current = pushed ? resolvedTasks : [];
+        } else {
+          lastSyncedTasksRef.current = resolvedTasks;
+        }
+        setTasks(resolvedTasks);
         setIsDemoData(false);
 
         if (snapshot.settings && !signupName) {
@@ -694,7 +715,7 @@ export default function KairoPlannerPwa() {
         showToast("Sesión iniciada · Nube activa");
       })();
     },
-    [showToast]
+    [showToast, todayKey]
   );
 
   if (!hydrated || (cloudState === "connecting" && !cloudUserId)) {

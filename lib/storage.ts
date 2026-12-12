@@ -32,6 +32,54 @@ export function createId(prefix = "t"): string {
     .slice(2, 6)}`;
 }
 
+/**
+ * Generates 2 unique starter sample tasks (each with subtasks) for a new user.
+ * Uses unique IDs per user so Supabase primary keys never collide across accounts.
+ */
+export function createUserStarterTasks(todayKey: string = getTodayKey()): Task[] {
+  const nowIso = new Date().toISOString();
+  return [
+    {
+      id: createId("task"),
+      title: "Planificar prioridades del día",
+      notes: "Tarea de ejemplo · Puedes editarla, completarla o eliminarla.",
+      area: "trabajo",
+      scheduledDate: todayKey,
+      time: "10:00",
+      durationMin: 30,
+      energy: "medium",
+      recurrence: "none",
+      subtasks: [
+        { id: createId("st"), title: "Revisar pendientes urgentes", completed: false },
+        { id: createId("st"), title: "Definir el objetivo principal de hoy", completed: false },
+        { id: createId("st"), title: "Bloquear tiempo de enfoque", completed: false },
+      ],
+      completed: false,
+      completedAt: null,
+      createdAt: nowIso,
+    },
+    {
+      id: createId("task"),
+      title: "Rutina de bienestar y orden",
+      notes: "Tarea de ejemplo · Marca cada subtarea al completarla.",
+      area: "personal",
+      scheduledDate: todayKey,
+      time: "18:30",
+      durationMin: 30,
+      energy: "low",
+      recurrence: "none",
+      subtasks: [
+        { id: createId("st"), title: "Hacer 20 minutos de actividad física", completed: false },
+        { id: createId("st"), title: "Ordenar el espacio para mañana", completed: false },
+        { id: createId("st"), title: "Desconectar pantallas antes de dormir", completed: false },
+      ],
+      completed: false,
+      completedAt: null,
+      createdAt: nowIso,
+    },
+  ];
+}
+
 export function buildStarterData(todayKey: string = getTodayKey()): PlannerStorageData {
   const nowIso = new Date().toISOString();
   const tomorrowKey = addDays(todayKey, 1);
