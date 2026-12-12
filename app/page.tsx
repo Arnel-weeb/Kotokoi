@@ -21,6 +21,7 @@ import {
   isPastDate,
 } from "../lib/dates";
 import {
+  DEFAULT_BANNER_IMAGE,
   DEFAULT_SETTINGS,
   THEME_KEY,
   createId,
@@ -651,7 +652,10 @@ export default function KairoPlannerPwa() {
 
   return (
     <div className="min-h-screen flex flex-col relative overflow-x-hidden">
-      <AmbientBackdrop activeArea={activeSlideArea} />
+      <AmbientBackdrop
+        activeArea={activeSlideArea}
+        bannerImage={settings.bannerImage ?? DEFAULT_BANNER_IMAGE}
+      />
 
       <header className="relative z-10 max-w-xl w-full mx-auto px-5 pt-5 pb-3 flex items-center justify-between">
         <button
@@ -848,12 +852,16 @@ export default function KairoPlannerPwa() {
         open={authModalOpen}
         isDark={theme === "dark"}
         soundEnabled={settings.soundEnabled}
+        bannerImage={settings.bannerImage ?? DEFAULT_BANNER_IMAGE}
         userEmail={cloudUserEmail}
         userName={settings.userName}
         onClose={() => setAuthModalOpen(false)}
         onToggleTheme={toggleTheme}
         onToggleSound={() =>
           setSettings((prev) => ({ ...prev, soundEnabled: !prev.soundEnabled }))
+        }
+        onChangeBannerImage={(next) =>
+          setSettings((prev) => ({ ...prev, bannerImage: next }))
         }
         onUpdateUserName={(name) =>
           setSettings((prev) => ({ ...prev, userName: name }))

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   X,
   Mail,
@@ -14,7 +14,10 @@ import {
   Moon,
   Volume2,
   VolumeX,
+  Image as ImageIcon,
+  RotateCcw,
 } from "lucide-react";
+import { DEFAULT_BANNER_IMAGE } from "../lib/storage";
 import { KotokoiLogo } from "./KotokoiLogo";
 import {
   signInWithEmail,
@@ -26,29 +29,63 @@ export interface AuthModalProps {
   open: boolean;
   isDark: boolean;
   soundEnabled: boolean;
+  bannerImage: string;
   userEmail: string | null;
   userName: string;
   onClose: () => void;
   onToggleTheme: () => void;
   onToggleSound: () => void;
+  onChangeBannerImage: (next: string) => void;
   onUpdateUserName: (name: string) => void;
   onSignedIn: (userId: string, email: string | null, name?: string) => void;
   onSignedOut: () => void;
+}
+
+function compressImageFileToDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("read_error"));
+    reader.onload = () => {
+      const img = new window.Image();
+      img.onerror = () => reject(new Error("image_error"));
+      img.onload = () => {
+        const maxWidth = 1080;
+        const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+        const width = Math.max(1, Math.round(img.width * scale));
+        const height = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          reject(new Error("canvas_error"));
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL("image/jpeg", 0.78));
+      };
+      img.src = typeof reader.result === "string" ? reader.result : "";
+    };
+    reader.readAsDataURL(file);
+  });
 }
 
 export function AuthModal({
   open,
   isDark,
   soundEnabled,
+  bannerImage,
   userEmail,
   userName,
   onClose,
   onToggleTheme,
   onToggleSound,
+  onChangeBannerImage,
   onUpdateUserName,
   onSignedIn,
   onSignedOut,
 }: AuthModalProps) {
+  const bannerInputRef = useRef<HTMLInputElement | null>(null);
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -199,6 +236,76 @@ export function AuthModal({
               </>
             )}
           </button>
+        </div>
+
+        {/* Customizable User Header Background (with low-contrast & low-exposure filter preview) */}
+        <div className="mt-3 p-3 rounded-2xl bg-[#FAFAFA] dark:bg-[#141414] border border-[#EAEAEA] dark:border-[#262626] flex items-center gap-3">
+          <div className="relative w-16 h-11 rounded-xl overflow-hidden bg-[#1B1B1B] border border-[#E5E5E5] dark:border-[#2A2A2A] shrink-0">
+            {bannerImage ? (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img
+                src={bannerImage}
+                alt="Fondo actual"
+                className="w-full h-full object-cover"
+                style={{ filter: "contrast(0.78) brightness(0.5)" }}
+              />
+            ) : null}
+          </div>
+
+          <div className="flex-1 min-w-0">
+            <p className="text-xs font-semibold text-[#111111] dark:text-white">
+              Fondo personalizable
+            </p>
+            <p className="text-[11px] text-[#737373] dark:text-[#8E8E93] truncate">
+              Filtro de bajo contraste y exposición
+            </p>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            <input
+              ref={bannerInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (!file) return;
+                void compressImageFileToDataUrl(file)
+                  .then((dataUrl) => {
+                    onChangeBannerImage(dataUrl);
+                    setInfoMsg("Fondo actualizado.");
+                  })
+                  .catch(() => {
+                    setErrorMsg("No se pudo cargar esa imagen.");
+                  });
+              }}
+            />
+            <button
+              type="button"
+              onClick={() => bannerInputRef.current?.click()}
+              aria-label="Cambiar fondo"
+              title="Subir imagen"
+              className="h-8 px-2.5 rounded-lg bg-[#F97316] hover:bg-[#EA580C] text-white text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer active:scale-95 transition-all"
+            >
+              <ImageIcon className="w-3.5 h-3.5" />
+              <span>Cambiar</span>
+            </button>
+            {bannerImage !== DEFAULT_BANNER_IMAGE ? (
+              <button
+                type="button"
+                onClick={() => {
+                  onChangeBannerImage(DEFAULT_BANNER_IMAGE);
+                  setInfoMsg("Fondo restaurado.");
+                }}
+                aria-label="Restaurar fondo"
+                title="Restaurar fondo original"
+                className="w-8 h-8 rounded-lg bg-[#EAEAEA] dark:bg-[#262626] text-[#525252] dark:text-[#D4D4D4] flex items-center justify-center cursor-pointer active:scale-95 transition-all"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+              </button>
+            ) : null}
+          </div>
         </div>
 
         {userEmail ? (

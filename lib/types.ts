@@ -182,6 +182,8 @@ export interface AppSettings {
   showCompleted: boolean;
   dailyFocusGoalMin: number;
   categories?: CategoryConfig[];
+  /** Custom user header banner image (URL or compressed data URL), or "" when disabled */
+  bannerImage?: string | null;
 }
 
 export interface PlannerStorageData {

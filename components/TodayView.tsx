@@ -430,8 +430,8 @@ export function TodayView({
         ) : null}
       </section>
 
-      {/* 2. KOTOKOI Progress + EXP Elevated Card */}
-      <section className="rounded-2xl bg-white dark:bg-[#1B1B1B] border border-[#F0F0F0] dark:border-[#262626] shadow-[0_6px_22px_-4px_rgba(0,0,0,0.08),0_2px_6px_-1px_rgba(0,0,0,0.04)] dark:shadow-[0_8px_24px_-4px_rgba(0,0,0,0.5)] px-4 py-3.5">
+      {/* 2. KOTOKOI Progress + EXP Elevated Frosted Card over Hero Banner */}
+      <section className="rounded-2xl bg-white/88 dark:bg-[#171717]/84 backdrop-blur-md border border-[#F0F0F0] dark:border-white/10 shadow-[0_6px_22px_-4px_rgba(0,0,0,0.08),0_2px_6px_-1px_rgba(0,0,0,0.04)] dark:shadow-[0_10px_28px_-4px_rgba(0,0,0,0.6)] px-4 py-3.5">
         <div className="flex items-center justify-between gap-2 text-[13px]">
           <span className="font-semibold text-[#111111] dark:text-white">
             {doneToday} de {totalToday} completados

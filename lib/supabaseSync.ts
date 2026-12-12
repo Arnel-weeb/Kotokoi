@@ -54,6 +54,7 @@ interface DbUserSettingsRow {
   show_completed: boolean;
   daily_focus_goal_min: number;
   categories?: unknown;
+  banner_image?: string | null;
 }
 
 function isEnergy(v: string): v is EnergyLevel {
@@ -302,7 +303,7 @@ export async function fetchCloudPlannerData(
       supabase
         .from("user_settings")
         .select(
-          "user_id,user_name,sound_enabled,show_completed,daily_focus_goal_min,categories"
+          "user_id,user_name,sound_enabled,show_completed,daily_focus_goal_min,categories,banner_image"
         )
         .eq("user_id", userId)
         .maybeSingle(),
@@ -331,6 +332,10 @@ export async function fetchCloudPlannerData(
               ? (rawSettings.categories as CategoryConfig[])
               : undefined
           ),
+          bannerImage:
+            typeof rawSettings.banner_image === "string"
+              ? rawSettings.banner_image
+              : DEFAULT_SETTINGS.bannerImage,
         }
       : null;
 
@@ -436,6 +441,7 @@ export async function upsertSettingsToCloud(
         show_completed: settings.showCompleted,
         daily_focus_goal_min: settings.dailyFocusGoalMin,
         categories: resolveCategories(settings.categories),
+        banner_image: settings.bannerImage ?? DEFAULT_SETTINGS.bannerImage ?? null,
       },
       { onConflict: "user_id" }
     );
