@@ -265,31 +265,19 @@ export function TodayView({
     >
       {/* 1. KOTOKOI Greeting Row */}
       <section className="flex items-center gap-3.5">
-        <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#F97316] to-[#EA580C] text-white flex items-center justify-center shadow-[0_6px_18px_-4px_rgba(249,115,22,0.45)] shrink-0">
-          <svg
-            viewBox="0 0 36 36"
-            fill="none"
-            aria-hidden="true"
-            className="w-8 h-8"
-          >
-            <path
-              d="M9 21c0-6 4.6-9.5 10.2-9.5 2.8 0 5 1.3 6 3.2-2.8-.4-5.9.9-8.1 3.6-2.2 2.5-4.9 3.8-8.1 2.7Z"
-              fill="#FFFFFF"
-            />
-            <path
-              d="M9 21c1.6 3.9 5.5 6.2 10.3 5.7 3.2-.4 5.7-2.5 6.2-5.3-2.1 2.2-5.5 2.8-8.9 1.2-3-1.4-5.5-2-7.6-1.6Z"
-              fill="rgba(255,255,255,0.45)"
-            />
-            <circle cx="24" cy="9.5" r="1.8" fill="#FFFFFF" />
-          </svg>
-        </div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/avatar.png"
+          alt="Koi Torres"
+          className="w-14 h-14 rounded-2xl object-cover shadow-[0_6px_18px_-4px_rgba(0,0,0,0.18)] border border-[#F0F0F0] dark:border-[#262626] shrink-0"
+        />
 
         <div className="min-w-0 flex-1">
           <p className="text-[13px] text-[#666666] dark:text-[#A3A3A3] truncate">
             {formattedDateEs}
           </p>
-          <h1 className="font-display text-[22px] font-semibold tracking-tight text-[#111111] dark:text-white leading-tight">
-            Bienvenido
+          <h1 className="font-display text-[21px] font-semibold tracking-tight text-[#111111] dark:text-white leading-tight truncate">
+            Bienvenido, Koi Torres
           </h1>
         </div>
 
