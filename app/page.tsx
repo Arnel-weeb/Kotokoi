@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Moon, Smartphone, Sun, User } from "lucide-react";
+import { Loader2, Moon, Smartphone, Sun, User } from "lucide-react";
 import {
   AppSettings,
   AppTab,
@@ -41,6 +41,7 @@ import {
   upsertSettingsToCloud,
 } from "../lib/supabaseSync";
 import { KotokoiLogo } from "../components/KotokoiLogo";
+import { LoginScreen } from "../components/LoginScreen";
 import { AuthModal } from "../components/AuthModal";
 import { CategoryCreatorModal } from "../components/CategoryCreatorModal";
 import { AmbientBackdrop } from "../components/AmbientBackdrop";
@@ -124,8 +125,6 @@ export default function KairoPlannerPwa() {
     const loadForUser = async (
       uid: string,
       email: string | null,
-      fallbackTasks: Task[],
-      fallbackSettings: AppSettings,
       oauthFullName?: string | null,
       oauthAvatarUrl?: string | null
     ) => {
@@ -140,30 +139,19 @@ export default function KairoPlannerPwa() {
         return;
       }
 
-      if (snapshot.tasks.length > 0) {
-        lastSyncedTasksRef.current = snapshot.tasks;
-        setTasks(snapshot.tasks);
-        setIsDemoData(false);
-      } else if (fallbackTasks.length > 0) {
-        const pushed = await syncTasksDiffToCloud(uid, [], fallbackTasks);
-        if (pushed) {
-          lastSyncedTasksRef.current = fallbackTasks;
-        }
-      }
+      lastSyncedTasksRef.current = snapshot.tasks;
+      setTasks(snapshot.tasks);
+      setIsDemoData(false);
 
       if (snapshot.settings) {
         setSettings(snapshot.settings);
       } else {
         const seededSettings: AppSettings = {
-          ...fallbackSettings,
+          ...DEFAULT_SETTINGS,
           userName:
-            fallbackSettings.userName ||
             oauthFullName ||
             (email ? email.split("@")[0] : "Usuario"),
-          avatarImage:
-            oauthAvatarUrl ||
-            fallbackSettings.avatarImage ||
-            DEFAULT_AVATAR_IMAGE,
+          avatarImage: oauthAvatarUrl || DEFAULT_AVATAR_IMAGE,
         };
         setSettings(seededSettings);
         void upsertSettingsToCloud(uid, seededSettings);
@@ -180,8 +168,6 @@ export default function KairoPlannerPwa() {
         await loadForUser(
           currentUser.userId,
           currentUser.email,
-          stored.tasks,
-          stored.settings,
           currentUser.fullName,
           currentUser.avatarUrl
         );
@@ -201,8 +187,6 @@ export default function KairoPlannerPwa() {
         void loadForUser(
           user.userId,
           user.email,
-          stored.tasks,
-          stored.settings,
           user.fullName,
           user.avatarUrl
         );
@@ -676,6 +660,62 @@ export default function KairoPlannerPwa() {
     [tasks, selectedTaskId]
   );
 
+  const handleSignedIn = useCallback(
+    (uid: string, email: string | null, signupName?: string) => {
+      setCloudUserId(uid);
+      setCloudUserEmail(email);
+      setCloudState("connecting");
+      void (async () => {
+        const snapshot = await fetchCloudPlannerData(uid);
+        if (!snapshot) {
+          setCloudState("offline");
+          return;
+        }
+        lastSyncedTasksRef.current = snapshot.tasks;
+        setTasks(snapshot.tasks);
+        setIsDemoData(false);
+
+        if (snapshot.settings && !signupName) {
+          setSettings(snapshot.settings);
+        } else {
+          const seededSettings: AppSettings = {
+            ...DEFAULT_SETTINGS,
+            ...(snapshot.settings ?? {}),
+            userName:
+              signupName ||
+              snapshot.settings?.userName ||
+              (email ? email.split("@")[0] : "Usuario"),
+          };
+          setSettings(seededSettings);
+          void upsertSettingsToCloud(uid, seededSettings);
+        }
+        cloudReadyRef.current = true;
+        setCloudState("synced");
+        showToast("Sesión iniciada · Nube activa");
+      })();
+    },
+    [showToast]
+  );
+
+  if (!hydrated || (cloudState === "connecting" && !cloudUserId)) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-[#FAFAFA] dark:bg-[#111111]">
+        <KotokoiLogo isDark={theme === "dark"} />
+        <Loader2 className="w-5 h-5 animate-spin text-[#F97316]" />
+      </div>
+    );
+  }
+
+  if (!cloudUserId) {
+    return (
+      <LoginScreen
+        isDark={theme === "dark"}
+        onToggleTheme={toggleTheme}
+        onSignedIn={handleSignedIn}
+      />
+    );
+  }
+
   return (
     <div className="min-h-screen flex flex-col relative overflow-x-hidden">
       <AmbientBackdrop
@@ -897,40 +937,7 @@ export default function KairoPlannerPwa() {
         onUpdateUserName={(name) =>
           setSettings((prev) => ({ ...prev, userName: name }))
         }
-        onSignedIn={(uid, email, signupName) => {
-          setCloudUserId(uid);
-          setCloudUserEmail(email);
-          setCloudState("connecting");
-          const nextSettings = signupName
-            ? { ...settings, userName: signupName }
-            : settings;
-          if (signupName) {
-            setSettings(nextSettings);
-          }
-          void (async () => {
-            const snapshot = await fetchCloudPlannerData(uid);
-            if (!snapshot) {
-              setCloudState("offline");
-              return;
-            }
-            if (snapshot.tasks.length > 0) {
-              lastSyncedTasksRef.current = snapshot.tasks;
-              setTasks(snapshot.tasks);
-              setIsDemoData(false);
-            } else if (tasks.length > 0) {
-              const ok = await syncTasksDiffToCloud(uid, [], tasks);
-              if (ok) lastSyncedTasksRef.current = tasks;
-            }
-            if (snapshot.settings && !signupName) {
-              setSettings(snapshot.settings);
-            } else {
-              void upsertSettingsToCloud(uid, nextSettings);
-            }
-            cloudReadyRef.current = true;
-            setCloudState("synced");
-            showToast("Sesión iniciada · Nube activa");
-          })();
-        }}
+        onSignedIn={handleSignedIn}
         onSignedOut={() => {
           cloudReadyRef.current = false;
           setCloudUserId(null);
