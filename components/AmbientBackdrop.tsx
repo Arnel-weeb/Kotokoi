@@ -34,7 +34,7 @@ export function AmbientBackdrop({
           aria-hidden="true"
           className="pointer-events-none select-none absolute inset-x-0 top-0 z-[1] flex justify-center"
         >
-          <div className="relative w-full max-w-xl h-[276px] sm:rounded-b-[30px] rounded-b-[28px] overflow-hidden">
+          <div className="relative w-full max-w-xl h-[244px] sm:rounded-b-[30px] rounded-b-[28px] overflow-hidden">
             {/* Dark-mode low-contrast, low-exposure filtered banner */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img

@@ -1,4 +1,4 @@
-const CACHE_NAME = "kairo-planner-pwa-v38";
+const CACHE_NAME = "kairo-planner-pwa-v39";
 const PRECACHE_URLS = [
   "/",
   "/icon.svg",
