@@ -3,7 +3,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   X,
-  Play,
   Trash2,
   Plus,
   Check,
@@ -16,13 +15,13 @@ import {
   Timer,
 } from "lucide-react";
 import {
-  AREA_META,
+  CategoryConfig,
   DURATION_PRESETS,
-  LIFE_AREAS,
-  LifeArea,
   RecurrenceRule,
   SubTask,
   Task,
+  getCategoryLabel,
+  resolveCategories,
 } from "../lib/types";
 import { addDays, formatMinutesCompact } from "../lib/dates";
 import { createId } from "../lib/storage";
@@ -32,10 +31,10 @@ import { CompactTimePickerPanel } from "./CompactTimePicker";
 export interface TaskDetailSheetProps {
   task: Task | null;
   todayKey: string;
+  categories?: CategoryConfig[];
   onClose: () => void;
   onUpdate: (taskId: string, patch: Partial<Task>) => void;
   onDelete: (taskId: string) => void;
-  onStartFocus: (task: Task) => void;
 }
 
 const RECURRENCE_SHORT: Record<RecurrenceRule, string> = {
@@ -48,11 +47,12 @@ const RECURRENCE_SHORT: Record<RecurrenceRule, string> = {
 export function TaskDetailSheet({
   task,
   todayKey,
+  categories,
   onClose,
   onUpdate,
   onDelete,
-  onStartFocus,
 }: TaskDetailSheetProps) {
+  const categoryList = resolveCategories(categories);
   const [title, setTitle] = useState("");
   const [notes, setNotes] = useState("");
   const [newSubtask, setNewSubtask] = useState("");
@@ -134,13 +134,15 @@ export function TaskDetailSheet({
         {/* Minimal HUD Top Bar */}
         <div className="flex items-center justify-between gap-2 mb-3">
           <div className="inline-flex items-center gap-2 text-[#111111] dark:text-[#FFFFFF]">
-            <span
-              className={`w-7 h-7 rounded-xl flex items-center justify-center ${AREA_META[task.area].softBgClass} ${AREA_META[task.area].textClass}`}
-            >
-              <AreaIcon area={task.area} className="w-4 h-4" />
+            <span className="w-7 h-7 rounded-xl flex items-center justify-center bg-[#F97316]/12 text-[#F97316]">
+              <AreaIcon
+                area={task.area}
+                categories={categoryList}
+                className="w-4 h-4"
+              />
             </span>
             <span className="font-display text-sm font-medium">
-              {AREA_META[task.area].shortLabel}
+              {getCategoryLabel(task.area, categoryList).shortLabel}
             </span>
           </div>
 
@@ -248,25 +250,29 @@ export function TaskDetailSheet({
           </form>
         </div>
 
-        {/* 5-Icon Category Hotbar */}
-        <div className="mt-3.5 grid grid-cols-5 gap-1.5">
-          {LIFE_AREAS.map((a: LifeArea) => {
-            const meta = AREA_META[a];
-            const active = task.area === a;
+        {/* Horizontally Scrollable Category Selector */}
+        <div className="mt-3.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          {categoryList.map((cat) => {
+            const active = task.area === cat.id;
             return (
               <button
-                key={a}
+                key={cat.id}
                 type="button"
-                onClick={() => onUpdate(task.id, { area: a })}
-                aria-label={meta.label}
-                title={meta.label}
-                className={`h-10 rounded-xl flex items-center justify-center cursor-pointer transition-all ${
+                onClick={() => onUpdate(task.id, { area: cat.id })}
+                aria-label={cat.label}
+                title={cat.label}
+                className={`h-10 min-w-[48px] px-3 rounded-xl flex items-center justify-center gap-1.5 shrink-0 cursor-pointer transition-all ${
                   active
                     ? "bg-[#111111] text-[#FFFFFF] dark:bg-[#FFFFFF] dark:text-[#111111]"
                     : "bg-[#F2F2F2]/80 dark:bg-[#2C2722] text-[#666666] dark:text-[#A3A3A3]"
                 }`}
               >
-                <AreaIcon area={a} className="w-4 h-4" />
+                <AreaIcon
+                  area={cat.id}
+                  categories={categoryList}
+                  className="w-4 h-4"
+                />
+                <span className="text-[11px] font-medium">{cat.shortLabel}</span>
               </button>
             );
           })}
@@ -441,31 +447,17 @@ export function TaskDetailSheet({
           </div>
         </div>
 
-        {/* Pure Iconic Play / Done Footer */}
+        {/* Done Footer */}
         <div className="mt-4">
-          {!task.completed ? (
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                onStartFocus(task);
-              }}
-              aria-label="Play"
-              className="w-full h-12 rounded-2xl bg-[#F97316] hover:bg-[#EA580C] text-[#FFFFFF] font-mono font-semibold text-sm inline-flex items-center justify-center gap-2 shadow-sm cursor-pointer active:scale-[0.98] transition-all"
-            >
-              <Play className="w-4 h-4 fill-current" />
-              <span>{formatMinutesCompact(task.durationMin)}</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Listo"
-              className="w-full h-12 rounded-2xl bg-[#111111] dark:bg-[#FFFFFF] text-[#FFFFFF] dark:text-[#111111] flex items-center justify-center cursor-pointer"
-            >
-              <Check className="w-5 h-5" />
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Listo"
+            className="w-full h-12 rounded-2xl bg-[#111111] dark:bg-[#FFFFFF] text-[#FFFFFF] dark:text-[#111111] font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] transition-all"
+          >
+            <Check className="w-5 h-5" />
+            <span>Listo</span>
+          </button>
         </div>
       </div>
     </div>

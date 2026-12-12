@@ -2,13 +2,13 @@
 
 import {
   AppSettings,
+  CategoryConfig,
   EnergyLevel,
   FocusSessionRecord,
-  LIFE_AREAS,
-  LifeArea,
   RecurrenceRule,
   SubTask,
   Task,
+  resolveCategories,
 } from "./types";
 import { DEFAULT_SETTINGS } from "./storage";
 import { getSupabaseBrowserClient } from "./supabaseClient";
@@ -53,10 +53,7 @@ interface DbUserSettingsRow {
   sound_enabled: boolean;
   show_completed: boolean;
   daily_focus_goal_min: number;
-}
-
-function isLifeArea(v: string): v is LifeArea {
-  return (LIFE_AREAS as readonly string[]).includes(v);
+  categories?: unknown;
 }
 
 function isEnergy(v: string): v is EnergyLevel {
@@ -89,7 +86,7 @@ function rowToTask(row: DbTaskRow): Task {
     id: row.id,
     title: row.title,
     notes: row.notes ?? "",
-    area: isLifeArea(row.area) ? row.area : "casa",
+    area: row.area?.trim() ? row.area.trim() : "casa",
     scheduledDate: row.scheduled_date,
     time: row.scheduled_time,
     durationMin: row.duration_min,
@@ -126,7 +123,7 @@ function rowToFocusSession(row: DbFocusSessionRow): FocusSessionRecord {
     id: row.id,
     taskId: row.task_id,
     taskTitle: row.task_title,
-    area: isLifeArea(row.area) ? row.area : "casa",
+    area: row.area?.trim() ? row.area.trim() : "casa",
     minutes: row.minutes,
     completedAt: row.completed_at,
   };
@@ -305,7 +302,7 @@ export async function fetchCloudPlannerData(
       supabase
         .from("user_settings")
         .select(
-          "user_id,user_name,sound_enabled,show_completed,daily_focus_goal_min"
+          "user_id,user_name,sound_enabled,show_completed,daily_focus_goal_min,categories"
         )
         .eq("user_id", userId)
         .maybeSingle(),
@@ -329,6 +326,11 @@ export async function fetchCloudPlannerData(
           dailyFocusGoalMin:
             rawSettings.daily_focus_goal_min ||
             DEFAULT_SETTINGS.dailyFocusGoalMin,
+          categories: resolveCategories(
+            Array.isArray(rawSettings.categories)
+              ? (rawSettings.categories as CategoryConfig[])
+              : undefined
+          ),
         }
       : null;
 
@@ -433,6 +435,7 @@ export async function upsertSettingsToCloud(
         sound_enabled: settings.soundEnabled,
         show_completed: settings.showCompleted,
         daily_focus_goal_min: settings.dailyFocusGoalMin,
+        categories: resolveCategories(settings.categories),
       },
       { onConflict: "user_id" }
     );

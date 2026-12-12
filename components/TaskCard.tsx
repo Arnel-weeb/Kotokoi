@@ -3,26 +3,25 @@
 import React, { memo } from "react";
 import {
   Check,
-  Play,
   ArrowRight,
   Repeat,
   Clock,
   Layers,
   Sun,
 } from "lucide-react";
-import { AREA_META, Task } from "../lib/types";
+import { CategoryConfig, Task, getCategoryLabel } from "../lib/types";
 import { formatMinutesCompact } from "../lib/dates";
 import { AreaIcon } from "./AreaIcon";
 
 export interface TaskCardProps {
   task: Task;
   todayKey: string;
+  categories?: CategoryConfig[];
   hideAreaLabel?: boolean;
   showDateBadge?: boolean;
   showMoveToToday?: boolean;
   showMoveToTomorrow?: boolean;
   onToggleComplete: (taskId: string) => void;
-  onStartFocus: (task: Task) => void;
   onSelectTask: (task: Task) => void;
   onMoveToToday?: (taskId: string) => void;
   onMoveToTomorrow?: (taskId: string) => void;
@@ -30,17 +29,17 @@ export interface TaskCardProps {
 
 export const TaskCard = memo(function TaskCard({
   task,
+  categories,
   hideAreaLabel = false,
   showDateBadge = false,
   showMoveToToday = false,
   showMoveToTomorrow = false,
   onToggleComplete,
-  onStartFocus,
   onSelectTask,
   onMoveToToday,
   onMoveToTomorrow,
 }: TaskCardProps) {
-  const area = AREA_META[task.area];
+  const areaLabel = getCategoryLabel(task.area, categories);
   const subtasksTotal = task.subtasks.length;
   const subtasksDone = task.subtasks.filter((s) => s.completed).length;
 
@@ -62,10 +61,14 @@ export const TaskCard = memo(function TaskCard({
         <button
           type="button"
           onClick={() => onSelectTask(task)}
-          aria-label={area.shortLabel}
+          aria-label={areaLabel.shortLabel}
           className="text-[#111111] dark:text-white shrink-0 cursor-pointer"
         >
-          <AreaIcon area={task.area} className="w-5 h-5 stroke-[1.8]" />
+          <AreaIcon
+            area={task.area}
+            categories={categories}
+            className="w-5 h-5 stroke-[1.8]"
+          />
         </button>
       ) : null}
 
@@ -137,20 +140,6 @@ export const TaskCard = memo(function TaskCard({
             aria-label="+1d"
           >
             <ArrowRight className="w-4 h-4" />
-          </button>
-        ) : null}
-
-        {!task.completed ? (
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onStartFocus(task);
-            }}
-            className="w-8 h-8 rounded-full bg-[#F97316] hover:bg-[#EA580C] text-white flex items-center justify-center shadow-xs cursor-pointer active:scale-90 transition-all"
-            aria-label="Play"
-          >
-            <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
           </button>
         ) : null}
 

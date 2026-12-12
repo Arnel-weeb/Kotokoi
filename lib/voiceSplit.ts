@@ -362,7 +362,7 @@ export function interpretTasksLocally(
 
     return {
       title: cleanedTitle || part,
-      area: LIFE_AREAS.includes(area) ? area : defaultArea,
+      area: (LIFE_AREAS as readonly string[]).includes(area) ? area : defaultArea,
       scheduledDate,
       time,
       durationMin: 15,

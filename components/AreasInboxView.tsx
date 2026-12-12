@@ -8,11 +8,15 @@ import {
   ArrowUpRight,
   Trash2,
 } from "lucide-react";
-import { AREA_META, LIFE_AREAS, LifeArea, Task } from "../lib/types";
+import {
+  CategoryConfig,
+  LifeArea,
+  Task,
+  getCategoryLabel,
+  resolveCategories,
+} from "../lib/types";
 import { formatMinutesCompact } from "../lib/dates";
 import { InterpretedVoiceTask, TranscribeApiResponse } from "../lib/voiceTypes";
-import { AreaArtTile } from "./BotanicalArt";
-import { CATEGORY_THEME } from "./CategoryTheme";
 import { AreaIcon } from "./AreaIcon";
 import { NewTaskPayload, QuickCaptureDefaults } from "./QuickCaptureSheet";
 import { DualTaskAddBar } from "./DualTaskAddBar";
@@ -21,6 +25,7 @@ import { VoicePreviewCard } from "./VoicePreviewCard";
 export interface AreasInboxViewProps {
   tasks: Task[];
   todayKey: string;
+  categories?: CategoryConfig[];
   onSelectTask: (task: Task) => void;
   onMoveToToday: (taskId: string) => void;
   onDeleteTask: (taskId: string) => void;
@@ -37,6 +42,7 @@ export interface AreasInboxViewProps {
 export function AreasInboxView({
   tasks,
   todayKey,
+  categories,
   onSelectTask,
   onMoveToToday,
   onDeleteTask,
@@ -44,24 +50,19 @@ export function AreasInboxView({
   onCreateTasks,
   onVoiceError,
 }: AreasInboxViewProps) {
+  const categoryList = resolveCategories(categories);
   const [selectedScope, setSelectedScope] = useState<"all" | LifeArea>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [voiceDrafts, setVoiceDrafts] = useState<InterpretedVoiceTask[]>([]);
 
   const { allBacklog, countsByArea, visibleBacklog } = useMemo(() => {
     const backlog: Task[] = [];
-    const counts: Record<LifeArea, number> = {
-      casa: 0,
-      trabajo: 0,
-      estudios: 0,
-      personal: 0,
-      proyectos: 0,
-    };
+    const counts: Record<string, number> = {};
 
     for (const t of tasks) {
       if (!t.completed && t.scheduledDate === null) {
         backlog.push(t);
-        counts[t.area] += 1;
+        counts[t.area] = (counts[t.area] ?? 0) + 1;
       }
     }
 
@@ -133,18 +134,18 @@ export function AreasInboxView({
         </button>
       </section>
 
-      {/* 6-Slot Backlog Category Filter Hotbar */}
+      {/* Horizontally Scrollable Backlog Category Filter */}
       {!searchQuery.trim() ? (
-        <nav className="grid grid-cols-6 gap-1.5">
+        <nav className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
           <button
             type="button"
             onClick={() => setSelectedScope("all")}
             aria-label="Todo el backlog"
             title="Todo"
-            className={`h-11 rounded-2xl flex items-center justify-center gap-1 cursor-pointer active:scale-95 transition-all ${
+            className={`h-11 min-w-[54px] px-3 rounded-2xl flex items-center justify-center gap-1 shrink-0 cursor-pointer active:scale-95 transition-all ${
               selectedScope === "all"
-                ? "bg-[#111111] dark:bg-[#FFFFFF] text-[#FFFFFF] dark:text-[#111111] ring-2 ring-[#FFFFFF]/85 shadow-[0_8px_18px_-4px_rgba(20,9,2,0.45)]"
-                : "bg-[#F5F5F5]/95 dark:bg-[#1B1B1B]/95 border border-[#EFE3D0] dark:border-[#2A2A2A] text-[#2C241B] dark:text-[#E5E5E5] shadow-[0_6px_14px_-4px_rgba(20,9,2,0.28)]"
+                ? "bg-[#111111] dark:bg-[#FFFFFF] text-[#FFFFFF] dark:text-[#111111]"
+                : "bg-white dark:bg-[#1B1B1B] border border-[#EAEAEA] dark:border-[#2A2A2A] text-[#111111] dark:text-[#E5E5E5]"
             }`}
           >
             <Inbox className="w-4 h-4" />
@@ -155,23 +156,27 @@ export function AreasInboxView({
             ) : null}
           </button>
 
-          {LIFE_AREAS.map((areaId) => (
+          {categoryList.map((cat) => (
             <button
-              key={areaId}
+              key={cat.id}
               type="button"
-              onClick={() => setSelectedScope(areaId)}
-              aria-label={AREA_META[areaId].label}
-              title={AREA_META[areaId].label}
-              className={`h-11 rounded-2xl flex items-center justify-center gap-1 cursor-pointer active:scale-95 transition-all ${
-                selectedScope === areaId
-                  ? "bg-[#111111] dark:bg-[#FFFFFF] text-[#FFFFFF] dark:text-[#111111] ring-2 ring-[#FFFFFF]/85 shadow-[0_8px_18px_-4px_rgba(20,9,2,0.45)]"
-                  : "bg-[#F5F5F5]/95 dark:bg-[#1B1B1B]/95 border border-[#EFE3D0] dark:border-[#2A2A2A] text-[#2C241B] dark:text-[#E5E5E5] shadow-[0_6px_14px_-4px_rgba(20,9,2,0.28)]"
+              onClick={() => setSelectedScope(cat.id)}
+              aria-label={cat.label}
+              title={cat.label}
+              className={`h-11 min-w-[54px] px-3 rounded-2xl flex items-center justify-center gap-1.5 shrink-0 cursor-pointer active:scale-95 transition-all ${
+                selectedScope === cat.id
+                  ? "bg-[#111111] dark:bg-[#FFFFFF] text-[#FFFFFF] dark:text-[#111111]"
+                  : "bg-white dark:bg-[#1B1B1B] border border-[#EAEAEA] dark:border-[#2A2A2A] text-[#111111] dark:text-[#E5E5E5]"
               }`}
             >
-              <AreaIcon area={areaId} className="w-4 h-4" />
-              {countsByArea[areaId] > 0 ? (
+              <AreaIcon
+                area={cat.id}
+                categories={categoryList}
+                className="w-4 h-4"
+              />
+              {(countsByArea[cat.id] ?? 0) > 0 ? (
                 <span className="text-[11px] font-mono font-semibold">
-                  {countsByArea[areaId]}
+                  {countsByArea[cat.id]}
                 </span>
               ) : null}
             </button>
@@ -179,22 +184,21 @@ export function AreasInboxView({
         </nav>
       ) : null}
 
-      {/* Unique Category-Themed Header when filtering Backlog by Category */}
+      {/* Selected Backlog Category Header */}
       {!searchQuery.trim() && selectedScope !== "all" ? (
-        <section
-          style={CATEGORY_THEME[selectedScope].cardStyle}
-          className={`flex items-center gap-3.5 p-3 ${CATEGORY_THEME[selectedScope].cardClass}`}
-        >
-          <AreaArtTile area={selectedScope} size="sm" />
-          <h2
-            className={`font-display text-lg font-medium ${CATEGORY_THEME[selectedScope].titleClass}`}
-          >
-            {AREA_META[selectedScope].shortLabel}
+        <section className="flex items-center gap-3 p-3.5 rounded-2xl bg-white dark:bg-[#1B1B1B] border border-[#EAEAEA] dark:border-[#262626] shadow-xs">
+          <span className="w-9 h-9 rounded-xl bg-[#F97316]/12 text-[#F97316] flex items-center justify-center">
+            <AreaIcon
+              area={selectedScope}
+              categories={categoryList}
+              className="w-4 h-4"
+            />
+          </span>
+          <h2 className="font-display text-base font-semibold text-[#111111] dark:text-white">
+            {getCategoryLabel(selectedScope, categoryList).label}
           </h2>
-          <span
-            className={`ml-auto px-2.5 py-1 rounded-xl text-xs font-mono font-semibold ${CATEGORY_THEME[selectedScope].chevronClass}`}
-          >
-            {countsByArea[selectedScope]}
+          <span className="ml-auto px-2.5 py-1 rounded-xl text-xs font-mono font-semibold bg-[#F5F5F5] dark:bg-[#262626] text-[#111111] dark:text-white">
+            {countsByArea[selectedScope] ?? 0}
           </span>
         </section>
       ) : null}
@@ -267,22 +271,25 @@ export function AreasInboxView({
       <section className="space-y-2.5">
         {visibleBacklog.length > 0 ? (
           visibleBacklog.map((task) => {
-            const areaMeta = AREA_META[task.area];
-            const theme = CATEGORY_THEME[task.area];
+            const catMeta = getCategoryLabel(task.area, categoryList);
 
             return (
               <div
                 key={task.id}
-                className="group rounded-2xl bg-[#FFFFFF] dark:bg-[#1B1B1B] border border-dashed border-[#E5E5E5] dark:border-[#2A2A2A] hover:border-solid hover:border-[#F97316]/60 shadow-[0_8px_20px_-6px_rgba(22,10,2,0.3)] px-3.5 py-3 flex items-center gap-3 transition-all"
+                className="group rounded-2xl bg-white dark:bg-[#1B1B1B] border border-dashed border-[#E5E5E5] dark:border-[#2A2A2A] hover:border-solid hover:border-[#F97316]/60 shadow-xs px-3.5 py-3 flex items-center gap-3 transition-all"
               >
                 {/* Category Icon Pill */}
                 <button
                   type="button"
                   onClick={() => onSelectTask(task)}
-                  aria-label={areaMeta.shortLabel}
-                  className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 cursor-pointer transition-transform active:scale-95 ${theme.chevronClass}`}
+                  aria-label={catMeta.shortLabel}
+                  className="w-9 h-9 rounded-xl bg-[#F5F5F5] dark:bg-[#262626] text-[#111111] dark:text-white flex items-center justify-center shrink-0 cursor-pointer transition-transform active:scale-95"
                 >
-                  <AreaIcon area={task.area} className="w-4 h-4" />
+                  <AreaIcon
+                    area={task.area}
+                    categories={categoryList}
+                    className="w-4 h-4"
+                  />
                 </button>
 
                 {/* Title + Compact Metadata (tap to edit/schedule) */}
@@ -295,12 +302,7 @@ export function AreasInboxView({
                     {task.title}
                   </p>
                   <div className="mt-0.5 flex items-center gap-2 text-[11px] font-mono text-[#737373] dark:text-[#8E8E93]">
-                    <span className="inline-flex items-center gap-1">
-                      <span
-                        className={`w-1.5 h-1.5 rounded-full ${areaMeta.dotClass}`}
-                      />
-                      {areaMeta.shortLabel}
-                    </span>
+                    <span>{catMeta.shortLabel}</span>
                     <span>{formatMinutesCompact(task.durationMin)}</span>
                     {task.time ? (
                       <span className="text-[#F97316] font-semibold">

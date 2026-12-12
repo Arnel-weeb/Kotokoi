@@ -1,5 +1,11 @@
 import { addDays, getTodayKey } from "./dates";
-import { AppSettings, PlannerStorageData, Task } from "./types";
+import {
+  AppSettings,
+  DEFAULT_CATEGORIES,
+  PlannerStorageData,
+  Task,
+  resolveCategories,
+} from "./types";
 
 export const STORAGE_KEY = "kairo_planner_v1";
 export const THEME_KEY = "kairo_theme_v2";
@@ -9,6 +15,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   soundEnabled: true,
   showCompleted: true,
   dailyFocusGoalMin: 90,
+  categories: DEFAULT_CATEGORIES,
 };
 
 export function createId(prefix = "t"): string {
@@ -264,6 +271,7 @@ export function loadPlannerData(): PlannerStorageData {
       settings: {
         ...DEFAULT_SETTINGS,
         ...(parsed.settings || {}),
+        categories: resolveCategories(parsed.settings?.categories),
       },
       isDemoData: Boolean(parsed.isDemoData),
       dismissedInstallPrompt: Boolean(parsed.dismissedInstallPrompt),
@@ -293,6 +301,7 @@ export function validateImportedData(rawText: string): PlannerStorageData | null
       settings: {
         ...DEFAULT_SETTINGS,
         ...(parsed.settings || {}),
+        categories: resolveCategories(parsed.settings?.categories),
       },
       isDemoData: false,
       dismissedInstallPrompt: Boolean(parsed.dismissedInstallPrompt),

@@ -9,7 +9,7 @@ import {
   Sun,
   Inbox,
 } from "lucide-react";
-import { AREA_META, LifeArea, Task } from "../lib/types";
+import { AREA_META, CategoryConfig, LifeArea, Task } from "../lib/types";
 import {
   addDays,
   formatMinutesCompact,
@@ -22,8 +22,8 @@ import { QuickCaptureDefaults } from "./QuickCaptureSheet";
 export interface WeekViewProps {
   tasks: Task[];
   todayKey: string;
+  categories?: CategoryConfig[];
   onToggleComplete: (taskId: string) => void;
-  onStartFocus: (task: Task) => void;
   onSelectTask: (task: Task) => void;
   onScheduleTaskToDate: (taskId: string, dateKey: string) => void;
   onOpenQuickCapture: (defaults?: QuickCaptureDefaults) => void;
@@ -32,8 +32,8 @@ export interface WeekViewProps {
 export function WeekView({
   tasks,
   todayKey,
+  categories,
   onToggleComplete,
-  onStartFocus,
   onSelectTask,
   onScheduleTaskToDate,
   onOpenQuickCapture,
@@ -219,9 +219,9 @@ export function WeekView({
                 key={task.id}
                 task={task}
                 todayKey={todayKey}
+                categories={categories}
                 showMoveToToday={selectedDayKey !== todayKey}
                 onToggleComplete={onToggleComplete}
-                onStartFocus={onStartFocus}
                 onSelectTask={onSelectTask}
                 onMoveToToday={(id) => onScheduleTaskToDate(id, todayKey)}
               />

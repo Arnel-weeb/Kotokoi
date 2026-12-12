@@ -1,9 +1,139 @@
-export type LifeArea =
+export type DefaultLifeArea =
   | "casa"
   | "trabajo"
   | "estudios"
   | "personal"
   | "proyectos";
+
+export type LifeArea = string;
+
+export type CategoryIconId =
+  | "home"
+  | "briefcase"
+  | "graduation"
+  | "heart"
+  | "rocket"
+  | "star"
+  | "dumbbell"
+  | "music"
+  | "shopping"
+  | "code"
+  | "coffee"
+  | "palette"
+  | "wallet"
+  | "plane"
+  | "leaf";
+
+export interface CategoryConfig {
+  id: string;
+  label: string;
+  shortLabel: string;
+  icon: CategoryIconId;
+  isDefault?: boolean;
+}
+
+export const CATEGORY_ICON_OPTIONS: readonly CategoryIconId[] = [
+  "star",
+  "dumbbell",
+  "shopping",
+  "wallet",
+  "code",
+  "music",
+  "coffee",
+  "palette",
+  "plane",
+  "leaf",
+  "home",
+  "briefcase",
+  "graduation",
+  "heart",
+  "rocket",
+] as const;
+
+export const DEFAULT_CATEGORIES: CategoryConfig[] = [
+  {
+    id: "casa",
+    label: "Quehaceres de la casa",
+    shortLabel: "Casa",
+    icon: "home",
+    isDefault: true,
+  },
+  {
+    id: "trabajo",
+    label: "Trabajo",
+    shortLabel: "Trabajo",
+    icon: "briefcase",
+    isDefault: true,
+  },
+  {
+    id: "estudios",
+    label: "Estudio",
+    shortLabel: "Estudio",
+    icon: "graduation",
+    isDefault: true,
+  },
+  {
+    id: "personal",
+    label: "Vida personal",
+    shortLabel: "Personal",
+    icon: "heart",
+    isDefault: true,
+  },
+  {
+    id: "proyectos",
+    label: "Proyectos personales",
+    shortLabel: "Proyectos",
+    icon: "rocket",
+    isDefault: true,
+  },
+];
+
+export function resolveCategories(
+  categories?: CategoryConfig[] | null
+): CategoryConfig[] {
+  if (!Array.isArray(categories) || categories.length === 0) {
+    return DEFAULT_CATEGORIES;
+  }
+  const seen = new Set<string>();
+  const valid: CategoryConfig[] = [];
+  for (const cat of categories) {
+    if (
+      cat &&
+      typeof cat.id === "string" &&
+      cat.id.trim() &&
+      typeof cat.shortLabel === "string" &&
+      cat.shortLabel.trim() &&
+      !seen.has(cat.id)
+    ) {
+      seen.add(cat.id);
+      valid.push({
+        id: cat.id.trim(),
+        label: (cat.label || cat.shortLabel).trim(),
+        shortLabel: cat.shortLabel.trim(),
+        icon: cat.icon || "star",
+        isDefault: Boolean(cat.isDefault),
+      });
+    }
+  }
+  return valid.length > 0 ? valid : DEFAULT_CATEGORIES;
+}
+
+export function getCategoryLabel(
+  areaId: string,
+  categories?: CategoryConfig[]
+): { label: string; shortLabel: string } {
+  const list = resolveCategories(categories);
+  const found = list.find((c) => c.id === areaId);
+  if (found) {
+    return { label: found.label, shortLabel: found.shortLabel };
+  }
+  const fallback = AREA_META[areaId];
+  if (fallback) {
+    return { label: fallback.label, shortLabel: fallback.shortLabel };
+  }
+  const cap = areaId.charAt(0).toUpperCase() + areaId.slice(1);
+  return { label: cap, shortLabel: cap };
+}
 
 export type EnergyLevel = "low" | "medium" | "high";
 
@@ -51,6 +181,7 @@ export interface AppSettings {
   soundEnabled: boolean;
   showCompleted: boolean;
   dailyFocusGoalMin: number;
+  categories?: CategoryConfig[];
 }
 
 export interface PlannerStorageData {
@@ -85,7 +216,7 @@ export interface AreaMeta {
   barClass: string;
 }
 
-export const LIFE_AREAS: LifeArea[] = [
+export const LIFE_AREAS: DefaultLifeArea[] = [
   "casa",
   "trabajo",
   "estudios",
@@ -93,7 +224,7 @@ export const LIFE_AREAS: LifeArea[] = [
   "proyectos",
 ];
 
-export const AREA_META: Record<LifeArea, AreaMeta> = {
+export const AREA_META: Record<string, AreaMeta> = {
   casa: {
     id: "casa",
     numeral: "01",

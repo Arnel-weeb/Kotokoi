@@ -15,12 +15,13 @@ import {
   Calendar,
 } from "lucide-react";
 import {
-  AREA_META,
+  CategoryConfig,
   DURATION_PRESETS,
   EnergyLevel,
-  LIFE_AREAS,
   LifeArea,
   RecurrenceRule,
+  getCategoryLabel,
+  resolveCategories,
 } from "../lib/types";
 import { addDays } from "../lib/dates";
 import { parseQuickTaskInput } from "../lib/smartParser";
@@ -53,6 +54,7 @@ export interface NewTaskPayload {
 export interface QuickCaptureSheetProps {
   open: boolean;
   todayKey: string;
+  categories?: CategoryConfig[];
   defaults: QuickCaptureDefaults;
   onClose: () => void;
   onSubmit: (payloads: NewTaskPayload[], keepOpen?: boolean) => void;
@@ -69,11 +71,13 @@ const RECURRENCE_SHORT: Record<RecurrenceRule, string> = {
 export function QuickCaptureSheet({
   open,
   todayKey,
+  categories,
   defaults,
   onClose,
   onSubmit,
   onVoiceError,
 }: QuickCaptureSheetProps) {
+  const categoryList = resolveCategories(categories);
   const inputRef = useRef<HTMLInputElement>(null);
   const [rawTitle, setRawTitle] = useState("");
   const [area, setArea] = useState<LifeArea>(defaults.area ?? "casa");
@@ -288,13 +292,15 @@ export function QuickCaptureSheet({
         {/* Minimal HUD Header: Area Icon + 1-Word Label + Close */}
         <div className="flex items-center justify-between gap-2 mb-3">
           <div className="inline-flex items-center gap-2 text-[#111111] dark:text-[#FFFFFF]">
-            <span
-              className={`w-7 h-7 rounded-xl flex items-center justify-center ${AREA_META[effectiveArea].softBgClass} ${AREA_META[effectiveArea].textClass}`}
-            >
-              <AreaIcon area={effectiveArea} className="w-4 h-4" />
+            <span className="w-7 h-7 rounded-xl flex items-center justify-center bg-[#F97316]/12 text-[#F97316]">
+              <AreaIcon
+                area={effectiveArea}
+                categories={categoryList}
+                className="w-4 h-4"
+              />
             </span>
             <span className="font-display text-base font-medium">
-              {AREA_META[effectiveArea].shortLabel}
+              {getCategoryLabel(effectiveArea, categoryList).shortLabel}
             </span>
           </div>
           <button
@@ -424,25 +430,31 @@ export function QuickCaptureSheet({
               </div>
             ) : null}
 
-            {/* 5-Slot Game Inventory Hotbar for Category */}
-            <div className="mt-4 grid grid-cols-5 gap-1.5">
-              {LIFE_AREAS.map((a) => {
-                const meta = AREA_META[a];
-                const active = effectiveArea === a;
+            {/* Horizontally Scrollable Category Selector */}
+            <div className="mt-4 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+              {categoryList.map((cat) => {
+                const active = effectiveArea === cat.id;
                 return (
                   <button
-                    key={a}
+                    key={cat.id}
                     type="button"
-                    onClick={() => setArea(a)}
-                    aria-label={meta.label}
-                    title={meta.label}
-                    className={`h-11 rounded-2xl flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition-all ${
+                    onClick={() => setArea(cat.id)}
+                    aria-label={cat.label}
+                    title={cat.label}
+                    className={`h-11 min-w-[52px] px-3 rounded-2xl flex items-center justify-center gap-1.5 shrink-0 cursor-pointer active:scale-95 transition-all ${
                       active
                         ? "bg-[#111111] text-[#FFFFFF] dark:bg-[#FFFFFF] dark:text-[#111111] shadow-xs"
                         : "bg-[#F2F2F2]/80 dark:bg-[#2C2722] text-[#666666] dark:text-[#A3A3A3] hover:bg-[#E7DAC4]"
                     }`}
                   >
-                    <AreaIcon area={a} className="w-4 h-4" />
+                    <AreaIcon
+                      area={cat.id}
+                      categories={categoryList}
+                      className="w-4 h-4"
+                    />
+                    <span className="text-[11px] font-medium">
+                      {cat.shortLabel}
+                    </span>
                   </button>
                 );
               })}

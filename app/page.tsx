@@ -6,12 +6,13 @@ import {
   AppSettings,
   AppTab,
   BeforeInstallPromptEvent,
-  FocusSessionRecord,
+  CategoryConfig,
   LifeArea,
   PlannerStorageData,
   Task,
   ThemePreference,
   UndoToastState,
+  resolveCategories,
 } from "../lib/types";
 import {
   addDays,
@@ -28,18 +29,18 @@ import {
 } from "../lib/storage";
 import { parseQuickTaskInput } from "../lib/smartParser";
 import { splitTranscribedTasks } from "../lib/voiceSplit";
-import { playCompleteChime, playFocusDoneChime } from "../lib/sound";
+import { playCompleteChime } from "../lib/sound";
 import {
   CloudSyncState,
   fetchCloudPlannerData,
   getCurrentSupabaseUser,
   onSupabaseAuthChange,
   syncTasksDiffToCloud,
-  upsertFocusSessionToCloud,
   upsertSettingsToCloud,
 } from "../lib/supabaseSync";
 import { KotokoiLogo } from "../components/KotokoiLogo";
 import { AuthModal } from "../components/AuthModal";
+import { CategoryCreatorModal } from "../components/CategoryCreatorModal";
 import { AmbientBackdrop } from "../components/AmbientBackdrop";
 import { TodayView, TodayViewMode } from "../components/TodayView";
 import { AreasInboxView } from "../components/AreasInboxView";
@@ -51,7 +52,6 @@ import {
   QuickCaptureSheet,
 } from "../components/QuickCaptureSheet";
 import { TaskDetailSheet } from "../components/TaskDetailSheet";
-import { FocusOverlay } from "../components/FocusOverlay";
 import { UndoToast } from "../components/UndoToast";
 
 export default function KairoPlannerPwa() {
@@ -63,14 +63,13 @@ export default function KairoPlannerPwa() {
   const [theme, setTheme] = useState<ThemePreference>("light");
 
   const [tasks, setTasks] = useState<Task[]>([]);
-  const [focusHistory, setFocusHistory] = useState<FocusSessionRecord[]>([]);
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
   const [isDemoData, setIsDemoData] = useState(false);
 
   const [quickCaptureOpen, setQuickCaptureOpen] = useState(false);
   const [quickDefaults, setQuickDefaults] = useState<QuickCaptureDefaults>({});
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
-  const [focusTaskId, setFocusTaskId] = useState<string | null>(null);
+  const [categoryModalOpen, setCategoryModalOpen] = useState(false);
 
   const [toast, setToast] = useState<UndoToastState | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -113,7 +112,6 @@ export default function KairoPlannerPwa() {
 
     const stored = loadPlannerData();
     setTasks(stored.tasks);
-    setFocusHistory(stored.focusHistory);
     setSettings(stored.settings);
     setIsDemoData(stored.isDemoData);
     lastSyncedTasksRef.current = stored.tasks;
@@ -147,10 +145,6 @@ export default function KairoPlannerPwa() {
         if (pushed) {
           lastSyncedTasksRef.current = fallbackTasks;
         }
-      }
-
-      if (snapshot.focusHistory.length > 0) {
-        setFocusHistory(snapshot.focusHistory);
       }
 
       if (snapshot.settings) {
@@ -226,13 +220,13 @@ export default function KairoPlannerPwa() {
     const payload: PlannerStorageData = {
       version: 1,
       tasks,
-      focusHistory,
+      focusHistory: [],
       settings,
       isDemoData,
       dismissedInstallPrompt: false,
     };
     savePlannerData(payload);
-  }, [hydrated, tasks, focusHistory, settings, isDemoData]);
+  }, [hydrated, tasks, settings, isDemoData]);
 
   // Debounced minimal-diff sync to Supabase whenever tasks change
   useEffect(() => {
@@ -290,7 +284,7 @@ export default function KairoPlannerPwa() {
       if (e.key === "Escape") {
         setQuickCaptureOpen(false);
         setSelectedTaskId(null);
-        setFocusTaskId(null);
+        setCategoryModalOpen(false);
         return;
       }
 
@@ -309,7 +303,7 @@ export default function KairoPlannerPwa() {
         return;
       }
 
-      if (isEditing || quickCaptureOpen || selectedTaskId || focusTaskId)
+      if (isEditing || quickCaptureOpen || selectedTaskId || categoryModalOpen)
         return;
 
       if (e.key.toLowerCase() === "n") {
@@ -336,7 +330,7 @@ export default function KairoPlannerPwa() {
     todayKey,
     quickCaptureOpen,
     selectedTaskId,
-    focusTaskId,
+    categoryModalOpen,
     showToast,
   ]);
 
@@ -602,71 +596,48 @@ export default function KairoPlannerPwa() {
     );
   }, [commitTasksWithUndo, todayKey]);
 
-  const handleLogFocusSession = useCallback(
-    (task: Task, minutes: number) => {
-      playFocusDoneChime(settings.soundEnabled);
-      const record: FocusSessionRecord = {
-        id: createId("foc"),
-        taskId: task.id,
-        taskTitle: task.title,
-        area: task.area,
-        minutes,
-        completedAt: new Date().toISOString(),
-      };
-      setFocusHistory((prev) => [record, ...prev]);
-      if (cloudUserId) {
-        void upsertFocusSessionToCloud(cloudUserId, record);
-      }
-    },
-    [cloudUserId, settings.soundEnabled]
-  );
-
-  const handleCompleteFromFocus = useCallback(
-    (taskId: string, focusedMinutes: number) => {
-      const task = tasks.find((t) => t.id === taskId);
-      if (task) {
-        const record: FocusSessionRecord = {
-          id: createId("foc"),
-          taskId: task.id,
-          taskTitle: task.title,
-          area: task.area,
-          minutes: focusedMinutes,
-          completedAt: new Date().toISOString(),
-        };
-        setFocusHistory((prev) => [record, ...prev]);
-        if (cloudUserId) {
-          void upsertFocusSessionToCloud(cloudUserId, record);
-        }
-      }
-      handleToggleComplete(taskId);
-    },
-    [tasks, handleToggleComplete]
-  );
-
-  const handleToggleSubtask = useCallback(
-    (taskId: string, subtaskId: string) => {
-      setTasks((prev) =>
-        prev.map((t) =>
-          t.id === taskId
-            ? {
-                ...t,
-                subtasks: t.subtasks.map((st) =>
-                  st.id === subtaskId
-                    ? { ...st, completed: !st.completed }
-                    : st
-                ),
-              }
-            : t
-        )
-      );
-    },
-    []
-  );
-
   const handleClearDemoOrAll = useCallback(() => {
     commitTasksWithUndo(() => [], "∅");
     setIsDemoData(false);
   }, [commitTasksWithUndo]);
+
+  const userCategories = useMemo(
+    () => resolveCategories(settings.categories),
+    [settings.categories]
+  );
+
+  const handleReorderCategories = useCallback((next: CategoryConfig[]) => {
+    setSettings((prev) => ({ ...prev, categories: next }));
+  }, []);
+
+  const handleAddCategory = useCallback(
+    (category: CategoryConfig) => {
+      setSettings((prev) => ({
+        ...prev,
+        categories: [...resolveCategories(prev.categories), category],
+      }));
+      setActiveSlideArea(category.id);
+      showToast(`+ ${category.shortLabel}`);
+    },
+    [showToast]
+  );
+
+  const handleDeleteCategory = useCallback(
+    (categoryId: string) => {
+      setSettings((prev) => {
+        const next = resolveCategories(prev.categories).filter(
+          (c) => c.id !== categoryId
+        );
+        return { ...prev, categories: next };
+      });
+      if (activeSlideArea === categoryId) {
+        setActiveSlideArea("casa");
+        setTodayViewMode("summary");
+      }
+      showToast("Categoría eliminada");
+    },
+    [activeSlideArea, showToast]
+  );
 
   const inboxCount = useMemo(
     () => tasks.filter((t) => !t.completed && t.scheduledDate === null).length,
@@ -676,11 +647,6 @@ export default function KairoPlannerPwa() {
   const selectedTask = useMemo(
     () => tasks.find((t) => t.id === selectedTaskId) || null,
     [tasks, selectedTaskId]
-  );
-
-  const focusTask = useMemo(
-    () => tasks.find((t) => t.id === focusTaskId) || null,
-    [tasks, focusTaskId]
   );
 
   return (
@@ -767,28 +733,27 @@ export default function KairoPlannerPwa() {
             tasks={tasks}
             todayKey={todayKey}
             userName={settings.userName}
+            categories={userCategories}
             isDemoData={isDemoData}
             showCompleted={settings.showCompleted}
             viewMode={todayViewMode}
             onChangeViewMode={setTodayViewMode}
             activeArea={activeSlideArea}
             onChangeActiveArea={setActiveSlideArea}
+            onReorderCategories={handleReorderCategories}
+            onOpenAddCategory={() => setCategoryModalOpen(true)}
             onToggleComplete={handleToggleComplete}
-            onStartFocus={(t) => setFocusTaskId(t.id)}
             onSelectTask={(t) => setSelectedTaskId(t.id)}
-            onMoveToToday={handleMoveToToday}
-            onMoveToTomorrow={handleMoveToTomorrow}
             onOpenQuickCapture={handleOpenQuickCapture}
-            onCreateTasks={handleCreateTasks}
             onRolloverAllToToday={handleRolloverAllToToday}
             onRolloverAllToInbox={handleRolloverAllToInbox}
             onClearDemoData={handleClearDemoOrAll}
-            onVoiceError={(msg) => showToast(msg)}
           />
         ) : activeTab === "areas" ? (
           <AreasInboxView
             tasks={tasks}
             todayKey={todayKey}
+            categories={userCategories}
             onSelectTask={(t) => setSelectedTaskId(t.id)}
             onMoveToToday={handleMoveToToday}
             onDeleteTask={handleDeleteTask}
@@ -800,8 +765,8 @@ export default function KairoPlannerPwa() {
           <WeekView
             tasks={tasks}
             todayKey={todayKey}
+            categories={userCategories}
             onToggleComplete={handleToggleComplete}
-            onStartFocus={(t) => setFocusTaskId(t.id)}
             onSelectTask={(t) => setSelectedTaskId(t.id)}
             onScheduleTaskToDate={handleScheduleTaskToDate}
             onOpenQuickCapture={handleOpenQuickCapture}
@@ -854,6 +819,7 @@ export default function KairoPlannerPwa() {
       <QuickCaptureSheet
         open={quickCaptureOpen}
         todayKey={todayKey}
+        categories={userCategories}
         defaults={quickDefaults}
         onClose={() => setQuickCaptureOpen(false)}
         onSubmit={handleCreateTasks}
@@ -863,18 +829,18 @@ export default function KairoPlannerPwa() {
       <TaskDetailSheet
         task={selectedTask}
         todayKey={todayKey}
+        categories={userCategories}
         onClose={() => setSelectedTaskId(null)}
         onUpdate={handleUpdateTask}
         onDelete={handleDeleteTask}
-        onStartFocus={(t) => setFocusTaskId(t.id)}
       />
 
-      <FocusOverlay
-        task={focusTask}
-        onClose={() => setFocusTaskId(null)}
-        onCompleteTask={handleCompleteFromFocus}
-        onToggleSubtask={handleToggleSubtask}
-        onLogSession={handleLogFocusSession}
+      <CategoryCreatorModal
+        open={categoryModalOpen}
+        categories={userCategories}
+        onClose={() => setCategoryModalOpen(false)}
+        onAddCategory={handleAddCategory}
+        onDeleteCategory={handleDeleteCategory}
       />
 
       <AuthModal
@@ -909,9 +875,6 @@ export default function KairoPlannerPwa() {
             } else if (tasks.length > 0) {
               const ok = await syncTasksDiffToCloud(uid, [], tasks);
               if (ok) lastSyncedTasksRef.current = tasks;
-            }
-            if (snapshot.focusHistory.length > 0) {
-              setFocusHistory(snapshot.focusHistory);
             }
             if (snapshot.settings && !signupName) {
               setSettings(snapshot.settings);

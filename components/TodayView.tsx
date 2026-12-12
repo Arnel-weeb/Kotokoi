@@ -14,10 +14,15 @@ import {
   Layers,
   Plus,
 } from "lucide-react";
-import { AREA_META, LIFE_AREAS, LifeArea, Task } from "../lib/types";
+import {
+  CategoryConfig,
+  LifeArea,
+  Task,
+  getCategoryLabel,
+} from "../lib/types";
 import { formatMinutesCompact, isPastDate, parseDateKey } from "../lib/dates";
 import { AreaIcon } from "./AreaIcon";
-import { NewTaskPayload, QuickCaptureDefaults } from "./QuickCaptureSheet";
+import { QuickCaptureDefaults } from "./QuickCaptureSheet";
 
 export type TodayViewMode = "summary" | "slide";
 
@@ -25,23 +30,21 @@ export interface TodayViewProps {
   tasks: Task[];
   todayKey: string;
   userName?: string;
+  categories: CategoryConfig[];
   isDemoData: boolean;
   showCompleted: boolean;
   viewMode: TodayViewMode;
   onChangeViewMode: (mode: TodayViewMode) => void;
   activeArea: LifeArea;
   onChangeActiveArea: (area: LifeArea) => void;
+  onReorderCategories: (next: CategoryConfig[]) => void;
+  onOpenAddCategory: () => void;
   onToggleComplete: (taskId: string) => void;
-  onStartFocus: (task: Task) => void;
   onSelectTask: (task: Task) => void;
-  onMoveToToday: (taskId: string) => void;
-  onMoveToTomorrow: (taskId: string) => void;
   onOpenQuickCapture: (defaults?: QuickCaptureDefaults) => void;
-  onCreateTasks: (payloads: NewTaskPayload[]) => void;
   onRolloverAllToToday: () => void;
   onRolloverAllToInbox: () => void;
   onClearDemoData: () => void;
-  onVoiceError: (message: string) => void;
 }
 
 function formatTime12h(time24: string): string {
@@ -51,7 +54,9 @@ function formatTime12h(time24: string): string {
   if (!Number.isFinite(h) || !Number.isFinite(m)) return time24;
   const suffix = h >= 12 ? "pm" : "am";
   const h12 = h % 12 === 0 ? 12 : h % 12;
-  return m === 0 ? `${h12} ${suffix}` : `${h12}:${String(m).padStart(2, "0")} ${suffix}`;
+  return m === 0
+    ? `${h12} ${suffix}`
+    : `${h12}:${String(m).padStart(2, "0")} ${suffix}`;
 }
 
 function buildSubtitle(task: Task): string {
@@ -65,16 +70,21 @@ function buildSubtitle(task: Task): string {
   return parts.join(" | ");
 }
 
+const HOLD_TO_DRAG_MS = 300;
+
 export function TodayView({
   tasks,
   todayKey,
   userName = "Koi Torres",
+  categories,
   isDemoData,
   showCompleted,
   viewMode,
   onChangeViewMode,
   activeArea,
   onChangeActiveArea,
+  onReorderCategories,
+  onOpenAddCategory,
   onToggleComplete,
   onSelectTask,
   onOpenQuickCapture,
@@ -83,36 +93,59 @@ export function TodayView({
   onClearDemoData,
 }: TodayViewProps) {
   const [completedOpen, setCompletedOpen] = useState(showCompleted);
+  const [draggingCatId, setDraggingCatId] = useState<string | null>(null);
 
   const touchStartRef = useRef<{
     x: number;
     y: number;
-    lockedAxis: "x" | "y" | null;
   } | null>(null);
   const wheelCooldownRef = useRef<number>(0);
 
-  const activeIndex = Math.max(0, LIFE_AREAS.indexOf(activeArea));
+  // Press-and-hold drag-to-reorder refs
+  const tileRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const holdTimerRef = useRef<number | null>(null);
+  const holdStartPosRef = useRef<{ x: number; y: number } | null>(null);
+  const justDraggedRef = useRef<boolean>(false);
+  const categoriesRef = useRef<CategoryConfig[]>(categories);
+
+  useEffect(() => {
+    categoriesRef.current = categories;
+  }, [categories]);
+
+  useEffect(() => {
+    return () => {
+      if (holdTimerRef.current !== null) {
+        window.clearTimeout(holdTimerRef.current);
+      }
+    };
+  }, []);
+
+  const activeIndex = Math.max(
+    0,
+    categories.findIndex((c) => c.id === activeArea)
+  );
 
   const goToSlide = useCallback(
     (idx: number) => {
-      const clamped = Math.max(0, Math.min(LIFE_AREAS.length - 1, idx));
-      onChangeActiveArea(LIFE_AREAS[clamped]);
+      if (categories.length === 0) return;
+      const clamped = Math.max(0, Math.min(categories.length - 1, idx));
+      onChangeActiveArea(categories[clamped].id);
       onChangeViewMode("slide");
     },
-    [onChangeActiveArea, onChangeViewMode]
+    [categories, onChangeActiveArea, onChangeViewMode]
   );
 
   const goPrev = useCallback(() => {
-    const prevIdx =
-      activeIndex > 0 ? activeIndex - 1 : LIFE_AREAS.length - 1;
+    if (categories.length === 0) return;
+    const prevIdx = activeIndex > 0 ? activeIndex - 1 : categories.length - 1;
     goToSlide(prevIdx);
-  }, [activeIndex, goToSlide]);
+  }, [activeIndex, categories.length, goToSlide]);
 
   const goNext = useCallback(() => {
-    const nextIdx =
-      activeIndex < LIFE_AREAS.length - 1 ? activeIndex + 1 : 0;
+    if (categories.length === 0) return;
+    const nextIdx = activeIndex < categories.length - 1 ? activeIndex + 1 : 0;
     goToSlide(nextIdx);
-  }, [activeIndex, goToSlide]);
+  }, [activeIndex, categories.length, goToSlide]);
 
   // Keyboard arrow navigation when in category slide view
   useEffect(() => {
@@ -178,23 +211,17 @@ export function TodayView({
       .filter((t) => t.completed)
       .sort((a, b) => (b.completedAt || "").localeCompare(a.completedAt || ""));
 
-    const pByArea: Record<LifeArea, Task[]> = {
-      casa: [],
-      trabajo: [],
-      estudios: [],
-      personal: [],
-      proyectos: [],
-    };
-    const cByArea: Record<LifeArea, Task[]> = {
-      casa: [],
-      trabajo: [],
-      estudios: [],
-      personal: [],
-      proyectos: [],
-    };
+    const pByArea: Record<string, Task[]> = {};
+    const cByArea: Record<string, Task[]> = {};
 
-    for (const t of pendingAll) pByArea[t.area].push(t);
-    for (const t of completedAll) cByArea[t.area].push(t);
+    for (const t of pendingAll) {
+      if (!pByArea[t.area]) pByArea[t.area] = [];
+      pByArea[t.area].push(t);
+    }
+    for (const t of completedAll) {
+      if (!cByArea[t.area]) cByArea[t.area] = [];
+      cByArea[t.area].push(t);
+    }
 
     const total = todayAll.length;
     const done = completedAll.length;
@@ -224,18 +251,126 @@ export function TodayView({
   }, [todayKey]);
 
   const visiblePending =
-    viewMode === "summary" ? pendingTodayAll : pendingByArea[activeArea];
+    viewMode === "summary" ? pendingTodayAll : pendingByArea[activeArea] ?? [];
   const visibleCompleted =
-    viewMode === "summary" ? completedTodayAll : completedByArea[activeArea];
+    viewMode === "summary"
+      ? completedTodayAll
+      : completedByArea[activeArea] ?? [];
+
+  // Press-and-hold handlers for category tiles
+  const cancelHoldTimer = () => {
+    if (holdTimerRef.current !== null) {
+      window.clearTimeout(holdTimerRef.current);
+      holdTimerRef.current = null;
+    }
+  };
+
+  const handleTilePointerDown = (
+    e: React.PointerEvent<HTMLButtonElement>,
+    catId: string
+  ) => {
+    if (e.button !== 0 && e.pointerType === "mouse") return;
+    holdStartPosRef.current = { x: e.clientX, y: e.clientY };
+    justDraggedRef.current = false;
+    const targetEl = e.currentTarget;
+    const pointerId = e.pointerId;
+
+    cancelHoldTimer();
+    holdTimerRef.current = window.setTimeout(() => {
+      holdTimerRef.current = null;
+      justDraggedRef.current = true;
+      setDraggingCatId(catId);
+      if (typeof navigator !== "undefined" && "vibrate" in navigator) {
+        try {
+          navigator.vibrate(18);
+        } catch {
+          // Ignore unsupported vibrate
+        }
+      }
+      try {
+        targetEl.setPointerCapture(pointerId);
+      } catch {
+        // Ignore if pointer capture is unavailable
+      }
+    }, HOLD_TO_DRAG_MS);
+  };
+
+  const handleTilePointerMove = (
+    e: React.PointerEvent<HTMLButtonElement>,
+    catId: string
+  ) => {
+    if (draggingCatId !== catId) {
+      const start = holdStartPosRef.current;
+      if (start) {
+        const dist = Math.hypot(e.clientX - start.x, e.clientY - start.y);
+        if (dist > 10) {
+          cancelHoldTimer();
+        }
+      }
+      return;
+    }
+
+    // Actively dragging: check if pointer crossed a neighbor tile's horizontal center
+    const list = categoriesRef.current;
+    const currentIdx = list.findIndex((c) => c.id === catId);
+    if (currentIdx === -1) return;
+
+    if (currentIdx > 0) {
+      const prevEl = tileRefs.current[list[currentIdx - 1].id];
+      if (prevEl) {
+        const rect = prevEl.getBoundingClientRect();
+        if (e.clientX < rect.left + rect.width * 0.55) {
+          const next = [...list];
+          [next[currentIdx - 1], next[currentIdx]] = [
+            next[currentIdx],
+            next[currentIdx - 1],
+          ];
+          onReorderCategories(next);
+          return;
+        }
+      }
+    }
+
+    if (currentIdx < list.length - 1) {
+      const nextEl = tileRefs.current[list[currentIdx + 1].id];
+      if (nextEl) {
+        const rect = nextEl.getBoundingClientRect();
+        if (e.clientX > rect.left + rect.width * 0.45) {
+          const next = [...list];
+          [next[currentIdx], next[currentIdx + 1]] = [
+            next[currentIdx + 1],
+            next[currentIdx],
+          ];
+          onReorderCategories(next);
+        }
+      }
+    }
+  };
+
+  const handleTilePointerUp = (e: React.PointerEvent<HTMLButtonElement>) => {
+    cancelHoldTimer();
+    holdStartPosRef.current = null;
+    if (draggingCatId) {
+      try {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      } catch {
+        // Ignore
+      }
+      setDraggingCatId(null);
+      window.setTimeout(() => {
+        justDraggedRef.current = false;
+      }, 60);
+    }
+  };
 
   const handleTouchStart = (e: React.TouchEvent) => {
-    if (viewMode !== "slide") return;
+    if (viewMode !== "slide" || draggingCatId) return;
     const t = e.touches[0];
-    touchStartRef.current = { x: t.clientX, y: t.clientY, lockedAxis: null };
+    touchStartRef.current = { x: t.clientX, y: t.clientY };
   };
 
   const handleTouchEnd = (e: React.TouchEvent) => {
-    if (viewMode !== "slide" || !touchStartRef.current) return;
+    if (viewMode !== "slide" || draggingCatId || !touchStartRef.current) return;
     const t = e.changedTouches[0];
     const dx = t.clientX - touchStartRef.current.x;
     const dy = t.clientY - touchStartRef.current.y;
@@ -247,7 +382,7 @@ export function TodayView({
   };
 
   const handleWheel = (e: React.WheelEvent) => {
-    if (viewMode !== "slide") return;
+    if (viewMode !== "slide" || draggingCatId) return;
     if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) || Math.abs(e.deltaX) < 28) {
       return;
     }
@@ -257,6 +392,8 @@ export function TodayView({
     if (e.deltaX > 0) goNext();
     else goPrev();
   };
+
+  const activeCategoryMeta = getCategoryLabel(activeArea, categories);
 
   return (
     <div
@@ -270,7 +407,7 @@ export function TodayView({
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/avatar.png"
-          alt="Koi Torres"
+          alt={userName || "Koi Torres"}
           className="w-14 h-14 rounded-2xl object-cover shadow-[0_6px_18px_-4px_rgba(0,0,0,0.18)] border border-[#F0F0F0] dark:border-[#262626] shrink-0"
         />
 
@@ -315,7 +452,7 @@ export function TodayView({
         </div>
       </section>
 
-      {/* Overdue Rollover Pill (only when past items exist) */}
+      {/* Overdue Rollover Pill */}
       {overdueTasks.length > 0 ? (
         <section className="rounded-2xl bg-white dark:bg-[#1B1B1B] border border-[#F97316]/30 shadow-xs px-3.5 py-2.5 flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#F97316]">
@@ -343,63 +480,101 @@ export function TodayView({
         </section>
       ) : null}
 
-      {/* 3. KOTOKOI Horizontal Category Tile Row (Todo + 5 Categories with Floating Orange Count Badges) */}
-      <nav
-        aria-label="Categorías"
-        className="flex items-center gap-2.5 overflow-x-auto no-scrollbar py-2 -my-2 px-0.5 -mx-0.5"
-      >
-        {/* "Todo" Tile */}
-        <button
-          type="button"
-          onClick={() => onChangeViewMode("summary")}
-          className={`relative min-w-[66px] h-[68px] px-2.5 rounded-2xl flex flex-col items-center justify-center gap-1.5 shrink-0 cursor-pointer active:scale-95 transition-all ${
-            viewMode === "summary"
-              ? "bg-[#111111] text-white dark:bg-white dark:text-[#111111] shadow-[0_8px_20px_-4px_rgba(0,0,0,0.28)]"
-              : "bg-white dark:bg-[#1B1B1B] text-[#111111] dark:text-white border border-[#F0F0F0] dark:border-[#262626] shadow-[0_4px_16px_-4px_rgba(0,0,0,0.08)] dark:shadow-[0_6px_18px_-4px_rgba(0,0,0,0.45)]"
-          }`}
+      {/* 3. Horizontally Scrollable + Long-Press Reorderable Category Strip + (+) Add Button */}
+      <div className="space-y-1.5">
+        {draggingCatId ? (
+          <p className="text-[11px] font-medium text-[#F97316] px-1 animate-fade-in">
+            Arrastra a izquierda o derecha para mover la categoría
+          </p>
+        ) : null}
+
+        <nav
+          aria-label="Categorías"
+          className="flex items-center gap-2.5 overflow-x-auto no-scrollbar py-2 -my-2 px-0.5 -mx-0.5 select-none"
         >
-          <NotebookPen className="w-5 h-5 stroke-[1.8]" />
-          <span className="text-[11px] font-medium leading-none">Todo</span>
-        </button>
+          {/* "Todo" Tile */}
+          <button
+            type="button"
+            onClick={() => onChangeViewMode("summary")}
+            className={`relative min-w-[66px] h-[68px] px-2.5 rounded-2xl flex flex-col items-center justify-center gap-1.5 shrink-0 cursor-pointer active:scale-95 transition-all ${
+              viewMode === "summary"
+                ? "bg-[#111111] text-white dark:bg-white dark:text-[#111111] shadow-[0_8px_20px_-4px_rgba(0,0,0,0.28)]"
+                : "bg-white dark:bg-[#1B1B1B] text-[#111111] dark:text-white border border-[#F0F0F0] dark:border-[#262626] shadow-[0_4px_16px_-4px_rgba(0,0,0,0.08)] dark:shadow-[0_6px_18px_-4px_rgba(0,0,0,0.45)]"
+            }`}
+          >
+            <NotebookPen className="w-5 h-5 stroke-[1.8]" />
+            <span className="text-[11px] font-medium leading-none">Todo</span>
+          </button>
 
-        {/* 5 Category Tiles */}
-        {LIFE_AREAS.map((areaId, idx) => {
-          const isActive = viewMode === "slide" && activeArea === areaId;
-          const pendingCount = pendingByArea[areaId].length;
-          const label =
-            areaId === "estudios" ? "Estudio" : AREA_META[areaId].shortLabel;
+          {/* Draggable / Reorderable Category Tiles */}
+          {categories.map((cat, idx) => {
+            const isActive = viewMode === "slide" && activeArea === cat.id;
+            const isDragging = draggingCatId === cat.id;
+            const pendingCount = (pendingByArea[cat.id] ?? []).length;
 
-          return (
-            <button
-              key={areaId}
-              type="button"
-              onClick={() => goToSlide(idx)}
-              className={`relative min-w-[66px] h-[68px] px-2.5 rounded-2xl flex flex-col items-center justify-center gap-1.5 shrink-0 cursor-pointer active:scale-95 transition-all ${
-                isActive
-                  ? "bg-[#111111] text-white dark:bg-white dark:text-[#111111] shadow-[0_8px_20px_-4px_rgba(0,0,0,0.28)]"
-                  : "bg-white dark:bg-[#1B1B1B] text-[#111111] dark:text-white border border-[#F0F0F0] dark:border-[#262626] shadow-[0_4px_16px_-4px_rgba(0,0,0,0.08)] dark:shadow-[0_6px_18px_-4px_rgba(0,0,0,0.45)]"
-              }`}
-            >
-              <AreaIcon area={areaId} className="w-5 h-5 stroke-[1.8]" />
-              <span className="text-[11px] font-medium leading-none">
-                {label}
-              </span>
-              {pendingCount > 0 ? (
-                <span className="absolute -top-1.5 -right-1.5 min-w-[20px] h-[20px] px-1 rounded-full bg-[#F97316] text-white text-[10px] font-bold flex items-center justify-center shadow-sm">
-                  {pendingCount}
+            return (
+              <button
+                key={cat.id}
+                ref={(el) => {
+                  tileRefs.current[cat.id] = el;
+                }}
+                type="button"
+                onPointerDown={(e) => handleTilePointerDown(e, cat.id)}
+                onPointerMove={(e) => handleTilePointerMove(e, cat.id)}
+                onPointerUp={handleTilePointerUp}
+                onPointerCancel={handleTilePointerUp}
+                onContextMenu={(e) => e.preventDefault()}
+                onClick={() => {
+                  if (justDraggedRef.current) return;
+                  goToSlide(idx);
+                }}
+                style={{ touchAction: isDragging ? "none" : "pan-x" }}
+                title="Mantén presionado para mover"
+                className={`relative min-w-[68px] h-[68px] px-2.5 rounded-2xl flex flex-col items-center justify-center gap-1.5 shrink-0 cursor-pointer transition-all ${
+                  isDragging
+                    ? "scale-105 z-20 ring-2 ring-[#F97316] shadow-xl bg-[#111111] text-white dark:bg-white dark:text-[#111111] cursor-grabbing"
+                    : isActive
+                    ? "bg-[#111111] text-white dark:bg-white dark:text-[#111111] shadow-[0_8px_20px_-4px_rgba(0,0,0,0.28)] active:scale-95"
+                    : "bg-white dark:bg-[#1B1B1B] text-[#111111] dark:text-white border border-[#F0F0F0] dark:border-[#262626] shadow-[0_4px_16px_-4px_rgba(0,0,0,0.08)] dark:shadow-[0_6px_18px_-4px_rgba(0,0,0,0.45)] active:scale-95"
+                }`}
+              >
+                <AreaIcon
+                  area={cat.id}
+                  categories={categories}
+                  className="w-5 h-5 stroke-[1.8]"
+                />
+                <span className="text-[11px] font-medium leading-none max-w-[60px] truncate">
+                  {cat.shortLabel}
                 </span>
-              ) : null}
-            </button>
-          );
-        })}
-      </nav>
+                {pendingCount > 0 ? (
+                  <span className="absolute -top-1.5 -right-1.5 min-w-[20px] h-[20px] px-1 rounded-full bg-[#F97316] text-white text-[10px] font-bold flex items-center justify-center shadow-sm">
+                    {pendingCount}
+                  </span>
+                ) : null}
+              </button>
+            );
+          })}
+
+          {/* (+) Create Custom Category Tile */}
+          <button
+            type="button"
+            onClick={onOpenAddCategory}
+            aria-label="Añadir categoría"
+            title="Crear categoría personalizada"
+            className="min-w-[66px] h-[68px] px-2.5 rounded-2xl bg-white/80 dark:bg-[#1B1B1B]/80 hover:bg-white dark:hover:bg-[#222222] border border-dashed border-[#D4D4D4] dark:border-[#333333] hover:border-[#F97316] text-[#737373] dark:text-[#A3A3A3] hover:text-[#F97316] flex flex-col items-center justify-center gap-1 shrink-0 cursor-pointer active:scale-95 transition-all"
+          >
+            <Plus className="w-5 h-5 stroke-[2]" />
+            <span className="text-[10px] font-medium leading-none">Nueva</span>
+          </button>
+        </nav>
+      </div>
 
       {/* 4. Section Title + Prev/Next Category Controls when Filtered */}
       <div className="flex items-center justify-between gap-2 pt-0.5">
         <h2 className="font-display text-[18px] font-semibold text-[#111111] dark:text-white">
           {viewMode === "summary"
             ? "Mis pendientes"
-            : AREA_META[activeArea].label}
+            : activeCategoryMeta.label}
         </h2>
 
         {viewMode === "slide" ? (
@@ -436,17 +611,19 @@ export function TodayView({
                 key={task.id}
                 className="rounded-2xl bg-white dark:bg-[#1B1B1B] border border-[#F0F0F0] dark:border-[#262626] shadow-[0_6px_22px_-4px_rgba(0,0,0,0.08),0_2px_6px_-1px_rgba(0,0,0,0.03)] dark:shadow-[0_8px_22px_-4px_rgba(0,0,0,0.5)] px-4 py-4 flex items-center gap-3.5 transition-all hover:border-[#F97316]/35"
               >
-                {/* Left: Clean stroke category icon */}
                 <button
                   type="button"
                   onClick={() => onSelectTask(task)}
-                  aria-label={AREA_META[task.area].shortLabel}
+                  aria-label={getCategoryLabel(task.area, categories).shortLabel}
                   className="text-[#111111] dark:text-white shrink-0 cursor-pointer"
                 >
-                  <AreaIcon area={task.area} className="w-5 h-5 stroke-[1.8]" />
+                  <AreaIcon
+                    area={task.area}
+                    categories={categories}
+                    className="w-5 h-5 stroke-[1.8]"
+                  />
                 </button>
 
-                {/* Center: Bold Title + Subtle Metadata */}
                 <button
                   type="button"
                   onClick={() => onSelectTask(task)}
@@ -466,7 +643,6 @@ export function TodayView({
                   </div>
                 </button>
 
-                {/* Right: Signature Koi Orange Check Ring */}
                 <button
                   type="button"
                   onClick={() => onToggleComplete(task.id)}
@@ -482,7 +658,10 @@ export function TodayView({
             onClick={() =>
               onOpenQuickCapture({
                 scheduledDate: todayKey,
-                area: viewMode === "slide" ? activeArea : "casa",
+                area:
+                  viewMode === "slide"
+                    ? activeArea
+                    : categories[0]?.id ?? "casa",
               })
             }
             className="w-full rounded-2xl bg-white dark:bg-[#1B1B1B] border border-dashed border-[#DFDFDF] dark:border-[#2E2E2E] py-9 flex flex-col items-center justify-center gap-1.5 text-[#7A7A7A] dark:text-[#8E8E93] hover:text-[#F97316] hover:border-[#F97316]/50 cursor-pointer transition-all"
@@ -521,6 +700,7 @@ export function TodayView({
                 >
                   <AreaIcon
                     area={task.area}
+                    categories={categories}
                     className="w-5 h-5 text-[#7A7A7A] shrink-0"
                   />
                   <button
