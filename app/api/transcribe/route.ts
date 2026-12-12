@@ -165,6 +165,19 @@ function buildPauseAnnotatedTranscript(
   return chunks.join(" ").replace(/\s+/g, " ").trim();
 }
 
+function parseConfirmedSubtasks(raw: FormDataEntryValue | null): string[] {
+  if (typeof raw !== "string" || !raw.trim()) return [];
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((s): s is string => typeof s === "string" && s.trim().length > 0)
+      .map((s) => s.trim());
+  } catch {
+    return [];
+  }
+}
+
 function buildCalendarReference(todayDate: string): string {
   const lines: string[] = [];
   for (let offset = 0; offset <= 7; offset += 1) {
@@ -190,9 +203,17 @@ async function interpretTranscriptWithGroq(
   text: string,
   todayDate: string,
   weekdayEs: string,
-  defaultArea: LifeArea
+  defaultArea: LifeArea,
+  confirmedSubtasks: string[]
 ): Promise<InterpretedVoiceTask[] | null> {
   const calendarRef = buildCalendarReference(todayDate);
+
+  const confirmedHint =
+    confirmedSubtasks.length > 0
+      ? `7. SUBTAREAS CONFIRMADAS EN VIVO: Durante la grabación ya se confirmaron estas subtareas en pantalla: ${JSON.stringify(
+          confirmedSubtasks
+        )}. Respétalas en \`subtasks\` de la tarea correspondiente (solo corrige ortografía menor si es evidente y añade una subtarea final adicional únicamente si el usuario dictó otra justo antes de detener la grabación). No las elimines ni las fusiones arbitrariamente.`
+      : "";
 
   const systemPrompt = [
     "Eres un extractor estructurado para una app de planificación diaria en español.",
@@ -212,6 +233,7 @@ async function interpretTranscriptWithGroq(
     "4. En `time`, convierte SIEMPRE horas habladas o en letras a formato 24h 'HH:mm' ('dos de la tarde' -> '14:00', '9 y media' -> '09:30', '8 de la noche' -> '20:00', 'una de la tarde' -> '13:00'). Si no menciona hora, usa null.",
     "5. En `durationMin`, usa los minutos mencionados o 15 por defecto.",
     "6. SUBTAREAS: Si el usuario dice la palabra 'subtareas', 'subtarea' o 'con subtareas', todo lo que mencione después de esa palabra son subtareas (`subtasks`: array de strings) de la tarea inmediatamente anterior. Usa cada marcador `[PAUSA]` (silencio deliberado del usuario), así como comas o 'y', para separar cada subtarea individual en `subtasks`. Limpia cada subtarea (sin la palabra 'subtareas' ni `[PAUSA]`, con inicial mayúscula). Nunca incluyas `[PAUSA]` en `title` ni en `subtasks`. Si no se mencionaron subtareas, usa `subtasks: []`.",
+    ...(confirmedHint ? [confirmedHint] : []),
     'Devuelve SOLO JSON válido con el esquema: {"tasks":[{"title":"...","area":"casa|trabajo|estudios|personal|proyectos","scheduledDate":"YYYY-MM-DD"|null,"time":"HH:mm"|null,"durationMin":15,"subtasks":["..."]}]}',
   ].join("\n");
 
@@ -357,6 +379,9 @@ export async function POST(
   const clientPauseTimestamps = parseClientPauseTimestamps(
     formData.get("pauseTimestamps")
   );
+  const confirmedSubtasks = parseConfirmedSubtasks(
+    formData.get("confirmedSubtasks")
+  );
 
   try {
     const client = new OpenAI({
@@ -400,7 +425,8 @@ export async function POST(
       annotatedText,
       todayDate,
       weekdayEs,
-      defaultArea
+      defaultArea,
+      confirmedSubtasks
     );
 
     const finalTasks =

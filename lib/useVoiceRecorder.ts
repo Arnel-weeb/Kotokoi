@@ -44,13 +44,17 @@ export interface UseVoiceRecorderResult {
 
 const SUBTASK_TRIGGER_RE = /\b(?:con\s+)?sub\s*tareas?\b[:\s,-]*/i;
 
+const FILLER_ONLY_RE =
+  /^(?:y|e|o|u|a|de|del|el|la|los|las|un|una|en|con|por|para|que|eh+|em+|mm+|este|bueno|pues|entonces|luego|despu[ée]s|tambi[ée]n|s[íi]|no|ok|okay|vale)$/i;
+
 function cleanLiveSubtaskText(raw: string): string {
   const cleaned = raw
     .replace(SUBTASK_TRIGGER_RE, "")
     .replace(/^(?:y|e|luego|después|también|siguiente)\s+/i, "")
     .replace(/^[.,:;!?\-–—\s]+|[.,:;!?\-–—\s]+$/g, "")
     .trim();
-  if (cleaned.length < 2) return "";
+  if (cleaned.length < 3) return "";
+  if (FILLER_ONLY_RE.test(cleaned)) return "";
   return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
 }
 
@@ -148,7 +152,7 @@ function parseInterpretedTasks(
 
 const SPEECH_RMS_THRESHOLD = 0.022;
 const SILENCE_RMS_THRESHOLD = 0.015;
-const SILENCE_PAUSE_MS = 850;
+const SILENCE_PAUSE_MS = 1450;
 
 export function useVoiceRecorder({
   todayKey,
@@ -351,6 +355,12 @@ export function useVoiceRecorder({
           JSON.stringify(pauseTimestampsRef.current)
         );
       }
+      if (liveSubtasksRef.current.length > 0) {
+        formData.append(
+          "confirmedSubtasks",
+          JSON.stringify(liveSubtasksRef.current)
+        );
+      }
 
       const res = await fetch("/api/transcribe", {
         method: "POST",
@@ -381,12 +391,12 @@ export function useVoiceRecorder({
         ? parseInterpretedTasks(payload.tasks, currentArea, currentToday)
         : [];
 
-      // Preserve any live-captured subtasks if the final pass missed them
+      // Keep 1-to-1 consistency with confirmed live subtasks if the final pass dropped any
       const capturedLive = liveSubtasksRef.current;
       if (capturedLive.length > 0 && tasks.length > 0) {
         const lastIdx = tasks.length - 1;
         const existingSubs = tasks[lastIdx].subtasks ?? [];
-        if (existingSubs.length === 0) {
+        if (existingSubs.length < capturedLive.length) {
           tasks[lastIdx] = { ...tasks[lastIdx], subtasks: [...capturedLive] };
         }
       }
@@ -538,7 +548,7 @@ export function useVoiceRecorder({
 
       const transcribeLiveSegment = async (segBlob: Blob, segExt: string) => {
         if (!mountedRef.current || !isRecordingSessionActiveRef.current) return;
-        if (segBlob.size < 1000) {
+        if (segBlob.size < 2200) {
           if (subtasksModeRef.current) setLiveStage("listening");
           return;
         }
