@@ -10,7 +10,6 @@ import {
   Sun,
 } from "lucide-react";
 import { CategoryConfig, Task, getCategoryLabel } from "../lib/types";
-import { formatMinutesCompact } from "../lib/dates";
 import { AreaIcon } from "./AreaIcon";
 
 export interface TaskCardProps {
@@ -97,8 +96,6 @@ export const TaskCard = memo(function TaskCard({
               {task.time}
             </span>
           ) : null}
-
-          <span>{formatMinutesCompact(task.durationMin)}</span>
 
           {subtasksTotal > 0 ? (
             <span className="inline-flex items-center gap-0.5 text-[#F97316] font-medium">

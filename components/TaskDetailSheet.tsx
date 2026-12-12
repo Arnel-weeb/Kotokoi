@@ -12,18 +12,16 @@ import {
   Sun,
   ArrowRight,
   Inbox,
-  Timer,
 } from "lucide-react";
 import {
   CategoryConfig,
-  DURATION_PRESETS,
   RecurrenceRule,
   SubTask,
   Task,
   getCategoryLabel,
   resolveCategories,
 } from "../lib/types";
-import { addDays, formatMinutesCompact } from "../lib/dates";
+import { addDays } from "../lib/dates";
 import { createId } from "../lib/storage";
 import { AreaIcon } from "./AreaIcon";
 import { CompactTimePickerPanel } from "./CompactTimePicker";
@@ -366,28 +364,8 @@ export function TaskDetailSheet({
           </button>
         </div>
 
-        {/* Icon-Only Parameter Grid: Duration, Routine, Time */}
+        {/* Parameter Grid: Routine, Time */}
         <div className="mt-3 p-3.5 rounded-2xl bg-[#FFFFFF] dark:bg-[#1B1B1B] border border-[#E8E8E8] dark:border-[#262626] space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <Timer className="w-4 h-4 text-[#7A7A7A] shrink-0" />
-            <div className="flex flex-wrap items-center justify-end gap-1">
-              {DURATION_PRESETS.map((min) => (
-                <button
-                  key={min}
-                  type="button"
-                  onClick={() => onUpdate(task.id, { durationMin: min })}
-                  className={`h-7 px-2 rounded-lg text-xs font-mono font-medium cursor-pointer ${
-                    task.durationMin === min
-                      ? "bg-[#111111] text-[#FFFFFF]"
-                      : "bg-[#F2F2F2]/70 dark:bg-[#262626] text-[#666666] dark:text-[#A3A3A3]"
-                  }`}
-                >
-                  {formatMinutesCompact(min)}
-                </button>
-              ))}
-            </div>
-          </div>
-
           <div className="flex items-center justify-between gap-2">
             <Repeat className="w-4 h-4 text-[#7A7A7A] shrink-0" />
             <div className="flex items-center gap-1.5">

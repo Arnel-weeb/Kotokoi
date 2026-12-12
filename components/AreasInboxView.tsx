@@ -15,7 +15,6 @@ import {
   getCategoryLabel,
   resolveCategories,
 } from "../lib/types";
-import { formatMinutesCompact } from "../lib/dates";
 import { InterpretedVoiceTask, TranscribeApiResponse } from "../lib/voiceTypes";
 import { AreaIcon } from "./AreaIcon";
 import { NewTaskPayload, QuickCaptureDefaults } from "./QuickCaptureSheet";
@@ -303,7 +302,6 @@ export function AreasInboxView({
                   </p>
                   <div className="mt-0.5 flex items-center gap-2 text-[11px] font-mono text-[#737373] dark:text-[#8E8E93]">
                     <span>{catMeta.shortLabel}</span>
-                    <span>{formatMinutesCompact(task.durationMin)}</span>
                     {task.time ? (
                       <span className="text-[#F97316] font-semibold">
                         {task.time}

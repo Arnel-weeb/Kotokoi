@@ -16,7 +16,6 @@ import {
 } from "lucide-react";
 import {
   CategoryConfig,
-  DURATION_PRESETS,
   EnergyLevel,
   LifeArea,
   RecurrenceRule,
@@ -95,7 +94,6 @@ export function QuickCaptureSheet({
   const [customDate, setCustomDate] = useState<string | null>(
     defaults.scheduledDate ?? todayKey
   );
-  const [durationMin, setDurationMin] = useState<number>(15);
   const [recurrence, setRecurrence] = useState<RecurrenceRule>("none");
   const [time, setTime] = useState<string>("");
   const [showMoreOptions, setShowMoreOptions] = useState(false);
@@ -121,7 +119,6 @@ export function QuickCaptureSheet({
       setDateChoice("today");
       setCustomDate(todayKey);
     }
-    setDurationMin(15);
     setRecurrence("none");
     setTime("");
     setShowMoreOptions(false);
@@ -143,7 +140,7 @@ export function QuickCaptureSheet({
     splitMultiple && splitParts.length > 1 ? splitParts.length : 1;
 
   const effectiveArea = parsed.area ?? area;
-  const effectiveDuration = parsed.durationMin ?? durationMin;
+  const effectiveDuration = parsed.durationMin ?? 15;
   const effectiveEnergy: EnergyLevel = parsed.energy ?? "medium";
   const effectiveTime = parsed.time ?? (time.trim() ? time.trim() : null);
 
@@ -170,7 +167,6 @@ export function QuickCaptureSheet({
       setVoiceDrafts([]);
       setRawTitle(first.title);
       setArea(first.area);
-      setDurationMin(first.durationMin);
 
       if (first.scheduledDate === null) {
         setDateChoice("inbox");
@@ -242,7 +238,7 @@ export function QuickCaptureSheet({
           area: partParsed.area ?? area,
           scheduledDate,
           time: partParsed.time ?? (time.trim() ? time.trim() : null),
-          durationMin: partParsed.durationMin ?? durationMin,
+          durationMin: partParsed.durationMin ?? 15,
           energy: partParsed.energy ?? "medium",
           recurrence,
         });
@@ -562,36 +558,20 @@ export function QuickCaptureSheet({
               </button>
             </div>
 
-            {/* Numeric Duration Pills + Extra HUD Sliders Icon */}
-            <div className="mt-2.5 flex items-center justify-between gap-1.5">
-              <div className="flex items-center gap-1.5">
-                {DURATION_PRESETS.slice(0, 5).map((min) => (
-                  <button
-                    key={min}
-                    type="button"
-                    onClick={() => setDurationMin(min)}
-                    className={`h-8 px-2.5 rounded-xl text-xs font-mono font-medium cursor-pointer transition-all ${
-                      effectiveDuration === min
-                        ? "bg-[#111111] text-[#FFFFFF]"
-                        : "bg-[#F2F2F2]/80 dark:bg-[#2C2722] text-[#666666] dark:text-[#A3A3A3]"
-                    }`}
-                  >
-                    {min >= 60 ? "1h" : `${min}m`}
-                  </button>
-                ))}
-              </div>
-
+            {/* Extra HUD Options (Time & Routine) */}
+            <div className="mt-2.5 flex items-center justify-end">
               <button
                 type="button"
                 onClick={() => setShowMoreOptions((v) => !v)}
-                aria-label="Más opciones"
-                className={`w-8 h-8 rounded-xl flex items-center justify-center cursor-pointer transition-colors ${
+                aria-label="Hora y rutina"
+                className={`h-8 px-3 rounded-xl inline-flex items-center gap-1.5 text-xs font-medium cursor-pointer transition-colors ${
                   showMoreOptions
                     ? "bg-[#111111] text-[#FFFFFF] dark:bg-[#FFFFFF] dark:text-[#111111]"
-                    : "bg-[#F2F2F2]/80 dark:bg-[#2C2722] text-[#7D705D]"
+                    : "bg-[#F2F2F2]/80 dark:bg-[#2C2722] text-[#7D705D] dark:text-[#A3A3A3]"
                 }`}
               >
                 <SlidersHorizontal className="w-3.5 h-3.5" />
+                <span>Hora / Rutina</span>
               </button>
             </div>
 

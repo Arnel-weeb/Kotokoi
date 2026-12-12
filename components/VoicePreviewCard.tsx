@@ -17,12 +17,11 @@ import {
 } from "lucide-react";
 import {
   AREA_META,
-  DURATION_PRESETS,
   LIFE_AREAS,
   LifeArea,
   RecurrenceRule,
 } from "../lib/types";
-import { addDays, formatMinutesCompact } from "../lib/dates";
+import { addDays } from "../lib/dates";
 import { InterpretedVoiceTask } from "../lib/voiceTypes";
 import { AreaIcon } from "./AreaIcon";
 import { CompactTimePickerPanel } from "./CompactTimePicker";
@@ -104,14 +103,6 @@ export function VoicePreviewCard({
     onChangeDrafts(
       drafts.map((item, i) => (i === index ? { ...item, ...patch } : item))
     );
-  };
-
-  const cycleDuration = (index: number) => {
-    const current = drafts[index]?.durationMin ?? 15;
-    const idx = DURATION_PRESETS.findIndex((d) => d >= current);
-    const next =
-      DURATION_PRESETS[(idx >= 0 ? idx + 1 : 0) % DURATION_PRESETS.length];
-    updateDraft(index, { durationMin: next });
   };
 
   const cycleRecurrence = (index: number) => {
@@ -333,16 +324,6 @@ export function VoicePreviewCard({
                   ) : null}
                 </div>
 
-                {/* 1-tap Duration cycler */}
-                <button
-                  type="button"
-                  onClick={() => cycleDuration(idx)}
-                  title="Duración"
-                  className="h-7 px-2 rounded-lg bg-[#FFFFFF] dark:bg-[#1B1B1B] border border-[#E5E5E5] dark:border-[#2A2A2A] text-[#525252] dark:text-[#D4D4D4] font-medium cursor-pointer active:scale-95 transition-transform"
-                >
-                  {formatMinutesCompact(draft.durationMin)}
-                </button>
-
                 {/* 1-tap Recurrence cycler (1x / 1d / L-V / 7d) */}
                 <button
                   type="button"
@@ -525,24 +506,6 @@ export function VoicePreviewCard({
                     >
                       <Inbox className="w-3.5 h-3.5" />
                     </button>
-                  </div>
-
-                  {/* Direct Duration Pills */}
-                  <div className="flex flex-wrap items-center gap-1">
-                    {DURATION_PRESETS.map((min) => (
-                      <button
-                        key={min}
-                        type="button"
-                        onClick={() => updateDraft(idx, { durationMin: min })}
-                        className={`h-7 px-2 rounded-lg text-[11px] font-mono font-medium cursor-pointer ${
-                          draft.durationMin === min
-                            ? "bg-[#111111] text-[#FFFFFF]"
-                            : "bg-[#FFFFFF] dark:bg-[#1B1B1B] text-[#6E614F] dark:text-[#A3A3A3] border border-[#E8E8E8] dark:border-[#262626]"
-                        }`}
-                      >
-                        {formatMinutesCompact(min)}
-                      </button>
-                    ))}
                   </div>
 
                   {/* Optional Quick Notes */}

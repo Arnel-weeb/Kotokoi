@@ -20,7 +20,7 @@ import {
   Task,
   getCategoryLabel,
 } from "../lib/types";
-import { formatMinutesCompact, isPastDate, parseDateKey } from "../lib/dates";
+import { isPastDate, parseDateKey } from "../lib/dates";
 import { AreaIcon } from "./AreaIcon";
 import { QuickCaptureDefaults } from "./QuickCaptureSheet";
 
@@ -63,9 +63,6 @@ function buildSubtitle(task: Task): string {
   const parts: string[] = ["Hoy"];
   if (task.time) {
     parts.push(formatTime12h(task.time));
-  }
-  if (task.durationMin > 0) {
-    parts.push(formatMinutesCompact(task.durationMin));
   }
   return parts.join(" | ");
 }

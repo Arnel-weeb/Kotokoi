@@ -12,7 +12,6 @@ import {
 import { AREA_META, CategoryConfig, LifeArea, Task } from "../lib/types";
 import {
   addDays,
-  formatMinutesCompact,
   getUpcomingDays,
   parseDateKey,
 } from "../lib/dates";
@@ -91,9 +90,6 @@ export function WeekView({
         <div className="flex items-center justify-between rounded-2xl bg-[#FFFFFF] dark:bg-[#1B1B1B] border border-[#EAEAEA] dark:border-[#2A2A2A] shadow-[0_10px_24px_-6px_rgba(22,10,2,0.34)] px-4 py-2.5">
           <span className="font-mono text-xs font-bold tracking-wider text-[#111111] dark:text-[#FFFFFF]">
             {selectedCompactDate}
-            {selectedActiveMin > 0
-              ? ` · ${formatMinutesCompact(selectedActiveMin)}`
-              : ""}
           </span>
 
           <div className="flex items-center gap-1.5">
