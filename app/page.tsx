@@ -495,6 +495,9 @@ export default function KairoPlannerPwa() {
                 ...t,
                 completed: becomingDone,
                 completedAt: becomingDone ? new Date().toISOString() : null,
+                subtasks: becomingDone
+                  ? t.subtasks.map((st) => ({ ...st, completed: true }))
+                  : t.subtasks,
               }
             : t
         );
@@ -538,11 +541,30 @@ export default function KairoPlannerPwa() {
     [settings.soundEnabled, todayKey, showToast]
   );
 
-  const handleUpdateTask = useCallback((taskId: string, patch: Partial<Task>) => {
-    setTasks((prev) =>
-      prev.map((t) => (t.id === taskId ? { ...t, ...patch } : t))
-    );
-  }, []);
+  const handleUpdateTask = useCallback(
+    (taskId: string, patch: Partial<Task>) => {
+      setTasks((prev) =>
+        prev.map((t) => {
+          if (t.id !== taskId) return t;
+          const next: Task = { ...t, ...patch };
+          if (patch.subtasks && patch.completed === undefined && patch.subtasks.length > 0) {
+            const allDone = patch.subtasks.every((st) => st.completed);
+            if (allDone && !t.completed) {
+              next.completed = true;
+              next.completedAt = new Date().toISOString();
+              playCompleteChime(settings.soundEnabled);
+              showToast(`✓ ${next.title}`);
+            } else if (!allDone && t.completed) {
+              next.completed = false;
+              next.completedAt = null;
+            }
+          }
+          return next;
+        })
+      );
+    },
+    [settings.soundEnabled, showToast]
+  );
 
   const handleDeleteTask = useCallback(
     (taskId: string) => {
