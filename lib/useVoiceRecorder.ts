@@ -19,10 +19,14 @@ export interface UseVoiceRecorderResult {
   status: VoiceRecorderStatus;
   elapsedSec: number;
   isSupported: boolean;
-  /** True once the user says "subtareas" or taps the subtasks toggle while recording */
+  /** True once the user says "subtarea(s)" or taps the subtasks toggle while recording */
   subtasksMode: boolean;
   /** Manually enable subtasks silence-cue mode mid-recording */
   enableSubtasksMode: () => void;
+  /** Live subtasks recognized after each silence pause during recording (works in Opera & all browsers) */
+  liveSubtasks: string[];
+  /** True while a short speech segment is being transcribed live */
+  isCheckingSegment: boolean;
   /** Number of deliberate silences (>= ~0.85s) detected after entering subtasks mode */
   pauseCount: number;
   /** True right after sufficient silence is detected in subtasks mode */
@@ -34,27 +38,17 @@ export interface UseVoiceRecorderResult {
   toggleRecording: () => void;
 }
 
-interface MinimalSpeechRecognitionEvent {
-  results: ArrayLike<{
-    readonly length: number;
-    [index: number]: { readonly transcript: string } | undefined;
-  }>;
+const SUBTASK_TRIGGER_RE = /\b(?:con\s+)?sub\s*tareas?\b[:\s,-]*/i;
+
+function cleanLiveSubtaskText(raw: string): string {
+  const cleaned = raw
+    .replace(SUBTASK_TRIGGER_RE, "")
+    .replace(/^(?:y|e|luego|después|también|siguiente)\s+/i, "")
+    .replace(/^[.,:;!?\-–—\s]+|[.,:;!?\-–—\s]+$/g, "")
+    .trim();
+  if (cleaned.length < 2) return "";
+  return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
 }
-
-interface MinimalSpeechRecognition {
-  lang: string;
-  continuous: boolean;
-  interimResults: boolean;
-  onresult: ((event: MinimalSpeechRecognitionEvent) => void) | null;
-  onerror: (() => void) | null;
-  start: () => void;
-  stop: () => void;
-  abort: () => void;
-}
-
-type SpeechRecognitionConstructor = new () => MinimalSpeechRecognition;
-
-const SUBTASK_TRIGGER_RE = /\b(?:sub\s*tareas?|su\s*tareas?|sub\s*t[áa]rea)\b/i;
 
 interface SupportedAudioFormat {
   mimeType: string;
@@ -163,18 +157,23 @@ export function useVoiceRecorder({
   const [elapsedSec, setElapsedSec] = useState<number>(0);
   const [isSupported, setIsSupported] = useState<boolean>(true);
   const [subtasksMode, setSubtasksMode] = useState<boolean>(false);
+  const [liveSubtasks, setLiveSubtasks] = useState<string[]>([]);
+  const [isCheckingSegment, setIsCheckingSegment] = useState<boolean>(false);
   const [pauseCount, setPauseCount] = useState<number>(0);
   const [silenceReady, setSilenceReady] = useState<boolean>(false);
   const [isSpeaking, setIsSpeaking] = useState<boolean>(false);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const segmentRecorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const segmentStreamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const timerRef = useRef<number | null>(null);
   const silenceIntervalRef = useRef<number | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
-  const recognitionRef = useRef<MinimalSpeechRecognition | null>(null);
   const subtasksModeRef = useRef<boolean>(false);
+  const liveSubtasksRef = useRef<string[]>([]);
+  const isRecordingSessionActiveRef = useRef<boolean>(false);
   const pauseTimestampsRef = useRef<number[]>([]);
   const mountedRef = useRef<boolean>(true);
   const selectedFormatRef = useRef<SupportedAudioFormat>({
@@ -213,17 +212,24 @@ export function useVoiceRecorder({
         window.clearInterval(silenceIntervalRef.current);
         silenceIntervalRef.current = null;
       }
+      isRecordingSessionActiveRef.current = false;
       if (audioContextRef.current) {
         void audioContextRef.current.close().catch(() => {});
         audioContextRef.current = null;
       }
-      if (recognitionRef.current) {
+      if (
+        segmentRecorderRef.current &&
+        segmentRecorderRef.current.state !== "inactive"
+      ) {
         try {
-          recognitionRef.current.abort();
+          segmentRecorderRef.current.stop();
         } catch {
-          // Ignore abort errors
+          // Ignore stop errors during unmount
         }
-        recognitionRef.current = null;
+      }
+      if (segmentStreamRef.current) {
+        segmentStreamRef.current.getTracks().forEach((track) => track.stop());
+        segmentStreamRef.current = null;
       }
       if (
         mediaRecorderRef.current &&
@@ -251,6 +257,7 @@ export function useVoiceRecorder({
   }, []);
 
   const clearTimer = useCallback(() => {
+    isRecordingSessionActiveRef.current = false;
     if (timerRef.current !== null) {
       window.clearInterval(timerRef.current);
       timerRef.current = null;
@@ -263,18 +270,22 @@ export function useVoiceRecorder({
       void audioContextRef.current.close().catch(() => {});
       audioContextRef.current = null;
     }
-    if (recognitionRef.current) {
+    if (
+      segmentRecorderRef.current &&
+      segmentRecorderRef.current.state !== "inactive"
+    ) {
       try {
-        recognitionRef.current.stop();
+        segmentRecorderRef.current.stop();
       } catch {
         // Ignore stop errors
       }
-      recognitionRef.current = null;
     }
+    segmentRecorderRef.current = null;
     subtasksModeRef.current = false;
     if (mountedRef.current) {
       setIsSpeaking(false);
       setSilenceReady(false);
+      setIsCheckingSegment(false);
       setSubtasksMode(false);
     }
   }, []);
@@ -283,6 +294,10 @@ export function useVoiceRecorder({
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
+    }
+    if (segmentStreamRef.current) {
+      segmentStreamRef.current.getTracks().forEach((track) => track.stop());
+      segmentStreamRef.current = null;
     }
   }, []);
 
@@ -345,8 +360,20 @@ export function useVoiceRecorder({
         ? parseInterpretedTasks(payload.tasks, currentArea, currentToday)
         : [];
 
+      // Preserve any live-captured subtasks if the final pass missed them
+      const capturedLive = liveSubtasksRef.current;
+      if (capturedLive.length > 0 && tasks.length > 0) {
+        const lastIdx = tasks.length - 1;
+        const existingSubs = tasks[lastIdx].subtasks ?? [];
+        if (existingSubs.length === 0) {
+          tasks[lastIdx] = { ...tasks[lastIdx], subtasks: [...capturedLive] };
+        }
+      }
+
       if (mountedRef.current) {
         setStatus("idle");
+        setLiveSubtasks([]);
+        liveSubtasksRef.current = [];
         if (text || tasks.length > 0) {
           onResultRef.current({ text, tasks });
         } else {
@@ -455,9 +482,13 @@ export function useVoiceRecorder({
       };
 
       recorder.start();
+      isRecordingSessionActiveRef.current = true;
       setElapsedSec(0);
       setSubtasksMode(false);
       subtasksModeRef.current = false;
+      setLiveSubtasks([]);
+      liveSubtasksRef.current = [];
+      setIsCheckingSegment(false);
       setPauseCount(0);
       setSilenceReady(false);
       setIsSpeaking(false);
@@ -475,40 +506,101 @@ export function useVoiceRecorder({
         }
       }, 250);
 
-      // Parallel lightweight keyword listener: activates pause UI once "subtareas" is spoken
-      try {
-        const win = window as unknown as {
-          SpeechRecognition?: SpeechRecognitionConstructor;
-          webkitSpeechRecognition?: SpeechRecognitionConstructor;
-        };
-        const SpeechRec = win.SpeechRecognition || win.webkitSpeechRecognition;
-        if (SpeechRec) {
-          const rec = new SpeechRec();
-          rec.lang = "es-ES";
-          rec.continuous = true;
-          rec.interimResults = true;
-          rec.onresult = (event: MinimalSpeechRecognitionEvent) => {
-            if (!mountedRef.current || subtasksModeRef.current) return;
-            for (let i = 0; i < event.results.length; i += 1) {
-              const transcript = event.results[i]?.[0]?.transcript ?? "";
-              if (SUBTASK_TRIGGER_RE.test(transcript)) {
-                subtasksModeRef.current = true;
-                setSubtasksMode(true);
-                break;
+      // Rolling segment recorder on a cloned stream so every pause transcribes live
+      // via Groq Whisper — works identically in Opera, Chrome, Edge, Firefox & Safari.
+      const segStream = stream.clone();
+      segmentStreamRef.current = segStream;
+      let segChunks: Blob[] = [];
+      let segmentHadSpeech = false;
+
+      const transcribeLiveSegment = async (segBlob: Blob, segExt: string) => {
+        if (!mountedRef.current || !isRecordingSessionActiveRef.current) return;
+        if (segBlob.size < 1000) return;
+
+        setIsCheckingSegment(true);
+        try {
+          const fd = new FormData();
+          fd.append("file", segBlob, `segment.${segExt}`);
+          const res = await fetch("/api/transcribe-live", {
+            method: "POST",
+            body: fd,
+          });
+          if (!res.ok || !mountedRef.current || !isRecordingSessionActiveRef.current) {
+            return;
+          }
+          const data: unknown = await res.json().catch(() => null);
+          const segText =
+            isRecord(data) && typeof data.text === "string"
+              ? data.text.trim()
+              : "";
+          if (!segText) return;
+
+          if (!subtasksModeRef.current) {
+            const match = segText.match(SUBTASK_TRIGGER_RE);
+            if (match && typeof match.index === "number") {
+              subtasksModeRef.current = true;
+              setSubtasksMode(true);
+              const trailing = segText
+                .slice(match.index + match[0].length)
+                .trim();
+              const firstSub = cleanLiveSubtaskText(trailing);
+              if (firstSub) {
+                liveSubtasksRef.current = [...liveSubtasksRef.current, firstSub];
+                setLiveSubtasks([...liveSubtasksRef.current]);
+              }
+            }
+          } else {
+            const nextSub = cleanLiveSubtaskText(segText);
+            if (nextSub) {
+              liveSubtasksRef.current = [...liveSubtasksRef.current, nextSub];
+              setLiveSubtasks([...liveSubtasksRef.current]);
+            }
+          }
+        } catch {
+          // Non-blocking live preview
+        } finally {
+          if (mountedRef.current) {
+            setIsCheckingSegment(false);
+          }
+        }
+      };
+
+      const startNextSegmentRecorder = () => {
+        if (!isRecordingSessionActiveRef.current || !segmentStreamRef.current) {
+          return;
+        }
+        try {
+          segChunks = [];
+          segmentHadSpeech = false;
+          const segRec = new MediaRecorder(segmentStreamRef.current, options);
+          segmentRecorderRef.current = segRec;
+          segRec.ondataavailable = (ev: BlobEvent) => {
+            if (ev.data && ev.data.size > 0) {
+              segChunks.push(ev.data);
+            }
+          };
+          segRec.onstop = () => {
+            const mime =
+              segRec.mimeType || format.mimeType || "audio/webm";
+            const segExt = extensionFromMime(mime, format.extension);
+            const blob = new Blob(segChunks, { type: mime });
+            const hadSpeech = segmentHadSpeech;
+            if (isRecordingSessionActiveRef.current) {
+              startNextSegmentRecorder();
+              if (hadSpeech) {
+                void transcribeLiveSegment(blob, segExt);
               }
             }
           };
-          rec.onerror = () => {
-            // Silently ignore; never interrupt MediaRecorder
-          };
-          recognitionRef.current = rec;
-          rec.start();
+          segRec.start();
+        } catch {
+          // Progressive enhancement; never interrupt main MediaRecorder
         }
-      } catch {
-        // Progressive enhancement
-      }
+      };
 
-      // Start Web Audio adaptive RMS silence detector (only counts/shows pauses in subtasksMode)
+      startNextSegmentRecorder();
+
+      // Start Web Audio adaptive RMS silence detector (works in Opera & all modern browsers)
       try {
         const AudioCtx =
           window.AudioContext ||
@@ -523,7 +615,7 @@ export function useVoiceRecorder({
           source.connect(analyser);
           const samples = new Uint8Array(analyser.fftSize);
 
-          let hasSpokenInSubtasks = false;
+          let hasSpoken = false;
           let silenceStartedAt: number | null = null;
           let pauseRegisteredForCurrentSilence = false;
           let noiseFloor = 0.012;
@@ -539,7 +631,6 @@ export function useVoiceRecorder({
             }
             const rms = Math.sqrt(sumSquares / samples.length);
 
-            // Track adaptive noise floor & recent speech peak so laptop AGC noise never blocks pauses
             if (rms < noiseFloor) {
               noiseFloor = noiseFloor * 0.7 + rms * 0.3;
             } else {
@@ -559,9 +650,8 @@ export function useVoiceRecorder({
             );
 
             if (rms >= speechThreshold) {
-              if (subtasksModeRef.current) {
-                hasSpokenInSubtasks = true;
-              }
+              hasSpoken = true;
+              segmentHadSpeech = true;
               silenceStartedAt = null;
               if (pauseRegisteredForCurrentSilence) {
                 pauseRegisteredForCurrentSilence = false;
@@ -570,11 +660,7 @@ export function useVoiceRecorder({
               setIsSpeaking(true);
             } else if (rms < silenceThreshold) {
               setIsSpeaking(false);
-              if (
-                subtasksModeRef.current &&
-                hasSpokenInSubtasks &&
-                !pauseRegisteredForCurrentSilence
-              ) {
+              if (hasSpoken && !pauseRegisteredForCurrentSilence) {
                 const now = Date.now();
                 if (silenceStartedAt === null) {
                   silenceStartedAt = now;
@@ -582,11 +668,24 @@ export function useVoiceRecorder({
                   pauseRegisteredForCurrentSilence = true;
                   const pauseSec = Number(((now - startedAt) / 1000).toFixed(2));
                   pauseTimestampsRef.current.push(pauseSec);
-                  setPauseCount(pauseTimestampsRef.current.length);
-                  setSilenceReady(true);
+
+                  // Flush rolling segment to Whisper live so "subtarea" & each subtask appear immediately
+                  if (
+                    segmentRecorderRef.current &&
+                    segmentRecorderRef.current.state === "recording"
+                  ) {
+                    try {
+                      segmentRecorderRef.current.stop();
+                    } catch {
+                      // Ignore
+                    }
+                  }
+
+                  if (subtasksModeRef.current) {
+                    setPauseCount((c) => c + 1);
+                    setSilenceReady(true);
+                  }
                 }
-              } else if (!subtasksModeRef.current) {
-                silenceStartedAt = null;
               }
             }
           }, 80);
@@ -637,6 +736,8 @@ export function useVoiceRecorder({
     isSupported,
     subtasksMode,
     enableSubtasksMode,
+    liveSubtasks,
+    isCheckingSegment,
     pauseCount,
     silenceReady,
     isSpeaking,

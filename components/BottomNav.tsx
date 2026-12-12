@@ -46,6 +46,8 @@ export function BottomNav({
     elapsedSec,
     subtasksMode,
     enableSubtasksMode,
+    liveSubtasks,
+    isCheckingSegment,
     pauseCount,
     silenceReady,
     isSpeaking,
@@ -80,31 +82,67 @@ export function BottomNav({
             <div
               role="status"
               aria-live="polite"
-              className={`pointer-events-auto inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-mono border shadow-lg transition-all ${
-                silenceReady
-                  ? "bg-[#15803D] border-[#86EFAC]/60 text-white"
-                  : "bg-[#161616]/95 border-white/15 text-white"
-              }`}
+              className="pointer-events-auto w-full rounded-2xl bg-[#161616]/95 border border-white/15 text-white p-3 shadow-2xl space-y-2 animate-fade-in"
             >
-              {silenceReady ? (
-                <>
-                  <Check className="w-3.5 h-3.5 stroke-[3]" />
-                  <span className="font-semibold">
-                    Pausa lista · di la siguiente ({pauseCount})
-                  </span>
-                </>
-              ) : (
-                <>
-                  <span
-                    className={`w-2 h-2 rounded-full ${
-                      isSpeaking
-                        ? "bg-[#F97316] animate-ping"
-                        : "bg-white/50"
-                    }`}
-                  />
-                  <span>Subtareas · haz silencio para separar</span>
-                </>
-              )}
+              {/* Status header */}
+              <div className="flex items-center justify-between gap-2 text-xs font-mono">
+                <span className="inline-flex items-center gap-1.5 font-semibold text-[#F97316]">
+                  <Layers className="w-3.5 h-3.5" />
+                  Subtareas ({liveSubtasks.length})
+                </span>
+
+                <span
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition-all ${
+                    silenceReady
+                      ? "bg-[#15803D] text-white"
+                      : "bg-white/10 text-white/85"
+                  }`}
+                >
+                  {silenceReady ? (
+                    <>
+                      <Check className="w-3 h-3 stroke-[3]" />
+                      <span>Pausa lista · di la siguiente</span>
+                    </>
+                  ) : isCheckingSegment ? (
+                    <>
+                      <Loader2 className="w-3 h-3 animate-spin text-[#F97316]" />
+                      <span>Guardando…</span>
+                    </>
+                  ) : (
+                    <>
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full ${
+                          isSpeaking
+                            ? "bg-[#F97316] animate-ping"
+                            : "bg-white/50"
+                        }`}
+                      />
+                      <span>
+                        {pauseCount > 0
+                          ? `Pausas: ${pauseCount}`
+                          : "Haz silencio para separar"}
+                      </span>
+                    </>
+                  )}
+                </span>
+              </div>
+
+              {/* Live Subtasks Saved List */}
+              {liveSubtasks.length > 0 ? (
+                <ul className="space-y-1 max-h-32 overflow-y-auto pr-0.5">
+                  {liveSubtasks.map((sub, idx) => (
+                    <li
+                      key={`${idx}-${sub}`}
+                      className="flex items-center gap-2 text-xs bg-white/[0.06] rounded-lg px-2.5 py-1.5 animate-fade-in"
+                    >
+                      <span className="w-4 h-4 rounded-full bg-[#F97316]/25 text-[#FB923C] text-[10px] font-mono font-bold flex items-center justify-center shrink-0">
+                        {idx + 1}
+                      </span>
+                      <span className="truncate text-white/95">{sub}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
             </div>
           ) : isTranscribing ? (
             <div className="pointer-events-auto inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#161616]/95 text-white border border-white/15 text-xs font-mono shadow-lg">

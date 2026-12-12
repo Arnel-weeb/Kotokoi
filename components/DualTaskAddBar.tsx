@@ -61,6 +61,8 @@ export function DualTaskAddBar({
     elapsedSec,
     subtasksMode,
     enableSubtasksMode,
+    liveSubtasks,
+    isCheckingSegment,
     pauseCount,
     silenceReady,
     isSpeaking,
@@ -146,53 +148,76 @@ export function DualTaskAddBar({
         </div>
       ) : null}
 
-      {/* Live Silence-Pause Indicator Banner — ONLY shown once subtasks mode is active */}
+      {/* Live Subtasks Card + Silence-Pause Indicator — ONLY shown once subtasks mode is active */}
       {isRecording && subtasksMode ? (
         <div
           role="status"
           aria-live="polite"
-          className={`rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-xs font-mono transition-all duration-200 border shadow-sm animate-fade-in ${
+          className={`rounded-xl px-3 py-2.5 space-y-2 text-xs font-mono transition-all duration-200 border shadow-sm animate-fade-in ${
             silenceReady
               ? "bg-[#1F5138]/95 border-[#6EE7B7]/60 text-[#ECFDF5]"
-              : "bg-[#111111]/90 border-white/12 text-[#FFFFFF]"
+              : "bg-[#111111]/92 border-white/12 text-[#FFFFFF]"
           }`}
         >
-          <div className="flex items-center gap-2 min-w-0">
-            {silenceReady ? (
-              <>
-                <span className="w-4 h-4 rounded-full bg-[#34D399] text-[#064E3B] flex items-center justify-center shrink-0">
-                  <Check className="w-3 h-3 stroke-[3]" />
-                </span>
-                <span className="font-semibold truncate">
-                  Pausa lista · di la siguiente subtarea
-                </span>
-              </>
-            ) : (
-              <>
-                <span
-                  className={`w-2 h-2 rounded-full shrink-0 ${
-                    isSpeaking
-                      ? "bg-[#EF4444] animate-ping"
-                      : "bg-[#A3A3A3]/70"
-                  }`}
-                />
-                <span className="truncate opacity-90">
-                  Subtareas · haz silencio para separar
-                </span>
-              </>
-            )}
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              {silenceReady ? (
+                <>
+                  <span className="w-4 h-4 rounded-full bg-[#34D399] text-[#064E3B] flex items-center justify-center shrink-0">
+                    <Check className="w-3 h-3 stroke-[3]" />
+                  </span>
+                  <span className="font-semibold truncate">
+                    Pausa lista · di la siguiente subtarea
+                  </span>
+                </>
+              ) : isCheckingSegment ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#F97316] shrink-0" />
+                  <span className="truncate opacity-90">Guardando subtarea…</span>
+                </>
+              ) : (
+                <>
+                  <span
+                    className={`w-2 h-2 rounded-full shrink-0 ${
+                      isSpeaking
+                        ? "bg-[#F97316] animate-ping"
+                        : "bg-[#A3A3A3]/70"
+                    }`}
+                  />
+                  <span className="truncate opacity-90">
+                    Subtareas ({liveSubtasks.length}) · haz silencio para separar
+                  </span>
+                </>
+              )}
+            </div>
+
+            {pauseCount > 0 ? (
+              <span
+                className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                  silenceReady
+                    ? "bg-[#34D399]/25 text-[#A7F3D0]"
+                    : "bg-white/10 text-[#FFFFFF]"
+                }`}
+              >
+                {pauseCount} {pauseCount === 1 ? "pausa" : "pausas"}
+              </span>
+            ) : null}
           </div>
 
-          {pauseCount > 0 ? (
-            <span
-              className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
-                silenceReady
-                  ? "bg-[#34D399]/25 text-[#A7F3D0]"
-                  : "bg-white/10 text-[#FFFFFF]"
-              }`}
-            >
-              {pauseCount} {pauseCount === 1 ? "pausa" : "pausas"}
-            </span>
+          {liveSubtasks.length > 0 ? (
+            <ul className="space-y-1">
+              {liveSubtasks.map((sub, idx) => (
+                <li
+                  key={`${idx}-${sub}`}
+                  className="flex items-center gap-2 bg-white/10 rounded-lg px-2 py-1"
+                >
+                  <span className="text-[10px] font-bold text-[#F97316]">
+                    {idx + 1}.
+                  </span>
+                  <span className="truncate">{sub}</span>
+                </li>
+              ))}
+            </ul>
           ) : null}
         </div>
       ) : null}
