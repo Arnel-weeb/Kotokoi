@@ -1,0 +1,711 @@
+"use client";
+
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Smartphone } from "lucide-react";
+import {
+  AppSettings,
+  AppTab,
+  BeforeInstallPromptEvent,
+  FocusSessionRecord,
+  LifeArea,
+  PlannerStorageData,
+  Task,
+  ThemePreference,
+  UndoToastState,
+} from "../lib/types";
+import {
+  addDays,
+  getNextRecurrenceDate,
+  getTodayKey,
+  isPastDate,
+} from "../lib/dates";
+import {
+  DEFAULT_SETTINGS,
+  THEME_KEY,
+  createId,
+  loadPlannerData,
+  savePlannerData,
+} from "../lib/storage";
+import { parseQuickTaskInput } from "../lib/smartParser";
+import { splitTranscribedTasks } from "../lib/voiceSplit";
+import { playCompleteChime, playFocusDoneChime } from "../lib/sound";
+import { CornerOrganicWave, MinimalMenuDotIcon } from "../components/BotanicalArt";
+import { AmbientBackdrop } from "../components/AmbientBackdrop";
+import { TodayView, TodayViewMode } from "../components/TodayView";
+import { AreasInboxView } from "../components/AreasInboxView";
+import { WeekView } from "../components/WeekView";
+import { BottomNav } from "../components/BottomNav";
+import {
+  NewTaskPayload,
+  QuickCaptureDefaults,
+  QuickCaptureSheet,
+} from "../components/QuickCaptureSheet";
+import { TaskDetailSheet } from "../components/TaskDetailSheet";
+import { FocusOverlay } from "../components/FocusOverlay";
+import { UndoToast } from "../components/UndoToast";
+
+export default function KairoPlannerPwa() {
+  const [hydrated, setHydrated] = useState(false);
+  const [todayKey, setTodayKey] = useState("2026-01-01");
+  const [activeTab, setActiveTab] = useState<AppTab>("today");
+  const [todayViewMode, setTodayViewMode] = useState<TodayViewMode>("summary");
+  const [activeSlideArea, setActiveSlideArea] = useState<LifeArea>("casa");
+  const [theme, setTheme] = useState<ThemePreference>("light");
+
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [focusHistory, setFocusHistory] = useState<FocusSessionRecord[]>([]);
+  const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
+  const [isDemoData, setIsDemoData] = useState(false);
+
+  const [quickCaptureOpen, setQuickCaptureOpen] = useState(false);
+  const [quickDefaults, setQuickDefaults] = useState<QuickCaptureDefaults>({});
+  const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
+  const [focusTaskId, setFocusTaskId] = useState<string | null>(null);
+
+  const [toast, setToast] = useState<UndoToastState | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+  const lastUndoSnapshotRef = useRef<Task[] | null>(null);
+
+  const [deferredPrompt, setDeferredPrompt] =
+    useState<BeforeInstallPromptEvent | null>(null);
+
+  const showToast = useCallback(
+    (
+      message: string,
+      undoAction?: () => void,
+      tone: "default" | "success" | "info" = "default"
+    ) => {
+      if (toastTimerRef.current) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+      setToast({
+        id: createId("toast"),
+        message,
+        tone,
+        undoAction,
+      });
+      toastTimerRef.current = window.setTimeout(() => {
+        setToast(null);
+      }, 4000);
+    },
+    []
+  );
+
+  useEffect(() => {
+    const today = getTodayKey();
+    setTodayKey(today);
+
+    const stored = loadPlannerData();
+    setTasks(stored.tasks);
+    setFocusHistory(stored.focusHistory);
+    setSettings(stored.settings);
+    setIsDemoData(stored.isDemoData);
+    setHydrated(true);
+
+    const isDarkDom = document.documentElement.classList.contains("dark");
+    setTheme(isDarkDom ? "dark" : "light");
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("quick") === "1") {
+      setQuickDefaults({
+        scheduledDate: today,
+        area: "casa",
+      });
+      setQuickCaptureOpen(true);
+    } else if (params.get("tab") === "areas") {
+      setActiveTab("areas");
+    } else if (params.get("tab") === "week") {
+      setActiveTab("week");
+    }
+
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setDeferredPrompt(e as BeforeInstallPromptEvent);
+    };
+    window.addEventListener("beforeinstallprompt", onBeforeInstall);
+
+    return () => {
+      window.removeEventListener("beforeinstallprompt", onBeforeInstall);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    const payload: PlannerStorageData = {
+      version: 1,
+      tasks,
+      focusHistory,
+      settings,
+      isDemoData,
+      dismissedInstallPrompt: false,
+    };
+    savePlannerData(payload);
+  }, [hydrated, tasks, focusHistory, settings, isDemoData]);
+
+  const commitTasksWithUndo = useCallback(
+    (
+      updater: (prev: Task[]) => Task[],
+      toastMessage?: string,
+      enableUndo = true
+    ) => {
+      setTasks((prev) => {
+        const snapshot = prev;
+        lastUndoSnapshotRef.current = snapshot;
+        const next = updater(prev);
+        if (toastMessage) {
+          showToast(
+            toastMessage,
+            enableUndo ? () => setTasks(snapshot) : undefined
+          );
+        }
+        return next;
+      });
+    },
+    [showToast]
+  );
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isEditing =
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.isContentEditable);
+
+      if (e.key === "Escape") {
+        setQuickCaptureOpen(false);
+        setSelectedTaskId(null);
+        setFocusTaskId(null);
+        return;
+      }
+
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        e.key.toLowerCase() === "z" &&
+        !isEditing
+      ) {
+        if (lastUndoSnapshotRef.current) {
+          e.preventDefault();
+          const snap = lastUndoSnapshotRef.current;
+          lastUndoSnapshotRef.current = null;
+          setTasks(snap);
+          showToast("↺");
+        }
+        return;
+      }
+
+      if (isEditing || quickCaptureOpen || selectedTaskId || focusTaskId)
+        return;
+
+      if (e.key.toLowerCase() === "n") {
+        e.preventDefault();
+        setQuickDefaults({
+          scheduledDate: activeTab === "areas" ? null : todayKey,
+          area: activeSlideArea,
+        });
+        setQuickCaptureOpen(true);
+      } else if (e.key === "1") {
+        setActiveTab("today");
+      } else if (e.key === "2") {
+        setActiveTab("areas");
+      } else if (e.key === "3") {
+        setActiveTab("week");
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [
+    activeTab,
+    activeSlideArea,
+    todayKey,
+    quickCaptureOpen,
+    selectedTaskId,
+    focusTaskId,
+    showToast,
+  ]);
+
+  const toggleTheme = useCallback(() => {
+    setTheme((prev) => {
+      const next: ThemePreference = prev === "dark" ? "light" : "dark";
+      document.documentElement.classList.toggle("dark", next === "dark");
+      try {
+        window.localStorage.setItem(THEME_KEY, next);
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  }, []);
+
+  const handleInstallPwa = useCallback(async () => {
+    if (!deferredPrompt) return;
+    await deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    if (outcome === "accepted") {
+      setDeferredPrompt(null);
+      showToast("✓ PWA");
+    }
+  }, [deferredPrompt, showToast]);
+
+  const handleOpenQuickCapture = useCallback(
+    (defaults?: QuickCaptureDefaults) => {
+      setQuickDefaults({
+        scheduledDate: todayKey,
+        area: activeSlideArea,
+        ...defaults,
+      });
+      setQuickCaptureOpen(true);
+    },
+    [todayKey, activeSlideArea]
+  );
+
+  const handleCreateTasks = useCallback(
+    (payloads: NewTaskPayload[]) => {
+      if (payloads.length === 0) return;
+
+      setTasks((prev) => {
+        const nowIso = new Date().toISOString();
+        const created: Task[] = payloads.map((payload) => ({
+          id: createId("task"),
+          title: payload.title,
+          notes: payload.notes,
+          area: payload.area,
+          scheduledDate: payload.scheduledDate,
+          time: payload.time,
+          durationMin: payload.durationMin,
+          energy: payload.energy,
+          recurrence: payload.recurrence,
+          subtasks: (payload.subtasks ?? [])
+            .map((s) => s.trim())
+            .filter((s) => s.length > 0)
+            .map((s) => ({
+              id: createId("st"),
+              title: s,
+              completed: false,
+            })),
+          completed: false,
+          completedAt: null,
+          createdAt: nowIso,
+        }));
+
+        lastUndoSnapshotRef.current = prev;
+        let toastLabel: string;
+        if (created.length > 1) {
+          toastLabel = `+ ${created.length} tareas`;
+        } else {
+          const single = created[0];
+          const dateTag =
+            single.scheduledDate && single.scheduledDate !== todayKey
+              ? ` · ${single.scheduledDate.slice(8, 10)}/${single.scheduledDate.slice(5, 7)}`
+              : "";
+          const timeTag = single.time ? ` · ${single.time}` : "";
+          toastLabel = `+ ${single.title}${dateTag}${timeTag}`;
+        }
+        showToast(toastLabel, () => setTasks(prev));
+        return [...created, ...prev];
+      });
+    },
+    [showToast, todayKey]
+  );
+
+  const handleQuickAddInline = useCallback(
+    (
+      rawInput: string,
+      fallbackArea: LifeArea,
+      scheduledDate: string | null
+    ) => {
+      const parts = splitTranscribedTasks(rawInput);
+      if (parts.length === 0) return;
+
+      const payloads: NewTaskPayload[] = [];
+      for (const part of parts) {
+        const parsed = parseQuickTaskInput(part);
+        const title = parsed.cleanTitle || part.trim();
+        if (!title) continue;
+
+        const resolvedArea = parsed.area ?? fallbackArea;
+        if (parts.length === 1 && parsed.area && activeTab === "today") {
+          setActiveSlideArea(parsed.area);
+        }
+
+        payloads.push({
+          title,
+          notes: "",
+          area: resolvedArea,
+          scheduledDate,
+          time: parsed.time ?? null,
+          durationMin: parsed.durationMin ?? 15,
+          energy: parsed.energy ?? "medium",
+          recurrence: "none",
+        });
+      }
+
+      handleCreateTasks(payloads);
+    },
+    [handleCreateTasks, activeTab]
+  );
+
+  const handleToggleComplete = useCallback(
+    (taskId: string) => {
+      setTasks((prev) => {
+        const target = prev.find((t) => t.id === taskId);
+        if (!target) return prev;
+        lastUndoSnapshotRef.current = prev;
+        const becomingDone = !target.completed;
+
+        if (becomingDone) {
+          playCompleteChime(settings.soundEnabled);
+        }
+
+        const updated = prev.map((t) =>
+          t.id === taskId
+            ? {
+                ...t,
+                completed: becomingDone,
+                completedAt: becomingDone ? new Date().toISOString() : null,
+              }
+            : t
+        );
+
+        if (becomingDone && target.recurrence !== "none") {
+          const baseDate = target.scheduledDate || todayKey;
+          const nextDate = getNextRecurrenceDate(baseDate, target.recurrence);
+          if (nextDate) {
+            const alreadyExists = updated.some(
+              (t) =>
+                !t.completed &&
+                t.title === target.title &&
+                t.scheduledDate === nextDate
+            );
+            if (!alreadyExists) {
+              const nextTask: Task = {
+                ...target,
+                id: createId("task"),
+                scheduledDate: nextDate,
+                completed: false,
+                completedAt: null,
+                subtasks: target.subtasks.map((st) => ({
+                  ...st,
+                  completed: false,
+                })),
+                createdAt: new Date().toISOString(),
+              };
+              showToast(`✓ ↻ ${nextDate.slice(5)}`, () => setTasks(prev));
+              return [nextTask, ...updated];
+            }
+          }
+        }
+
+        if (becomingDone) {
+          showToast(`✓ ${target.title}`, () => setTasks(prev));
+        }
+
+        return updated;
+      });
+    },
+    [settings.soundEnabled, todayKey, showToast]
+  );
+
+  const handleUpdateTask = useCallback((taskId: string, patch: Partial<Task>) => {
+    setTasks((prev) =>
+      prev.map((t) => (t.id === taskId ? { ...t, ...patch } : t))
+    );
+  }, []);
+
+  const handleDeleteTask = useCallback(
+    (taskId: string) => {
+      commitTasksWithUndo(
+        (prev) => prev.filter((t) => t.id !== taskId),
+        "✕"
+      );
+    },
+    [commitTasksWithUndo]
+  );
+
+  const handleMoveToToday = useCallback(
+    (taskId: string) => {
+      commitTasksWithUndo(
+        (prev) =>
+          prev.map((t) =>
+            t.id === taskId ? { ...t, scheduledDate: todayKey } : t
+          ),
+        "→ Hoy"
+      );
+    },
+    [commitTasksWithUndo, todayKey]
+  );
+
+  const handleMoveToTomorrow = useCallback(
+    (taskId: string) => {
+      const tomorrow = addDays(todayKey, 1);
+      commitTasksWithUndo(
+        (prev) =>
+          prev.map((t) =>
+            t.id === taskId ? { ...t, scheduledDate: tomorrow } : t
+          ),
+        "→ +1d"
+      );
+    },
+    [commitTasksWithUndo, todayKey]
+  );
+
+  const handleScheduleTaskToDate = useCallback(
+    (taskId: string, dateKey: string) => {
+      commitTasksWithUndo(
+        (prev) =>
+          prev.map((t) =>
+            t.id === taskId ? { ...t, scheduledDate: dateKey } : t
+          ),
+        `→ ${dateKey.slice(5)}`
+      );
+    },
+    [commitTasksWithUndo]
+  );
+
+  const handleRolloverAllToToday = useCallback(() => {
+    commitTasksWithUndo(
+      (prev) =>
+        prev.map((t) =>
+          !t.completed && isPastDate(t.scheduledDate, todayKey)
+            ? { ...t, scheduledDate: todayKey }
+            : t
+        ),
+      "→ Hoy"
+    );
+  }, [commitTasksWithUndo, todayKey]);
+
+  const handleRolloverAllToInbox = useCallback(() => {
+    commitTasksWithUndo(
+      (prev) =>
+        prev.map((t) =>
+          !t.completed && isPastDate(t.scheduledDate, todayKey)
+            ? { ...t, scheduledDate: null }
+            : t
+        ),
+      "→ Inbox"
+    );
+  }, [commitTasksWithUndo, todayKey]);
+
+  const handleLogFocusSession = useCallback(
+    (task: Task, minutes: number) => {
+      playFocusDoneChime(settings.soundEnabled);
+      const record: FocusSessionRecord = {
+        id: createId("foc"),
+        taskId: task.id,
+        taskTitle: task.title,
+        area: task.area,
+        minutes,
+        completedAt: new Date().toISOString(),
+      };
+      setFocusHistory((prev) => [record, ...prev]);
+    },
+    [settings.soundEnabled]
+  );
+
+  const handleCompleteFromFocus = useCallback(
+    (taskId: string, focusedMinutes: number) => {
+      const task = tasks.find((t) => t.id === taskId);
+      if (task) {
+        const record: FocusSessionRecord = {
+          id: createId("foc"),
+          taskId: task.id,
+          taskTitle: task.title,
+          area: task.area,
+          minutes: focusedMinutes,
+          completedAt: new Date().toISOString(),
+        };
+        setFocusHistory((prev) => [record, ...prev]);
+      }
+      handleToggleComplete(taskId);
+    },
+    [tasks, handleToggleComplete]
+  );
+
+  const handleToggleSubtask = useCallback(
+    (taskId: string, subtaskId: string) => {
+      setTasks((prev) =>
+        prev.map((t) =>
+          t.id === taskId
+            ? {
+                ...t,
+                subtasks: t.subtasks.map((st) =>
+                  st.id === subtaskId
+                    ? { ...st, completed: !st.completed }
+                    : st
+                ),
+              }
+            : t
+        )
+      );
+    },
+    []
+  );
+
+  const handleClearDemoOrAll = useCallback(() => {
+    commitTasksWithUndo(() => [], "∅");
+    setIsDemoData(false);
+  }, [commitTasksWithUndo]);
+
+  const inboxCount = useMemo(
+    () => tasks.filter((t) => !t.completed && t.scheduledDate === null).length,
+    [tasks]
+  );
+
+  const selectedTask = useMemo(
+    () => tasks.find((t) => t.id === selectedTaskId) || null,
+    [tasks, selectedTaskId]
+  );
+
+  const focusTask = useMemo(
+    () => tasks.find((t) => t.id === focusTaskId) || null,
+    [tasks, focusTaskId]
+  );
+
+  return (
+    <div className="min-h-screen flex flex-col relative overflow-x-hidden">
+      <AmbientBackdrop activeArea={activeSlideArea} />
+
+      <header className="relative z-10 max-w-xl w-full mx-auto px-5 pt-4 pb-2 flex items-center justify-between">
+        <CornerOrganicWave className="w-36 h-24 absolute top-0 right-0 -z-0" />
+
+        <button
+          type="button"
+          onClick={() => {
+            setActiveTab("today");
+            setTodayViewMode("summary");
+          }}
+          aria-label="Kairo"
+          className="relative z-10 flex items-center gap-2 cursor-pointer"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/icon.svg"
+            alt="Kairo"
+            className="w-9 h-9 rounded-full border border-[#DFD1BC] dark:border-[#3A332B] shadow-2xs"
+          />
+        </button>
+
+        <div className="relative z-10 flex items-center gap-2">
+          {deferredPrompt ? (
+            <button
+              type="button"
+              onClick={handleInstallPwa}
+              aria-label="Instalar PWA"
+              className="w-8 h-8 rounded-full bg-[#D16D3A] text-[#FFFDF9] flex items-center justify-center cursor-pointer"
+            >
+              <Smartphone className="w-3.5 h-3.5" />
+            </button>
+          ) : null}
+
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label="Tema"
+            className="w-10 h-10 rounded-full flex items-center justify-center cursor-pointer active:scale-90 transition-transform"
+          >
+            <MinimalMenuDotIcon isDark={theme === "dark"} />
+          </button>
+        </div>
+      </header>
+
+      <main className="flex-1 max-w-xl w-full mx-auto px-5 pt-2 pb-28 relative z-10">
+        {!hydrated ? (
+          <div className="space-y-4 animate-pulse">
+            <div className="h-11 rounded-2xl bg-[#EFE5D4]/70 dark:bg-[#23201D]" />
+            <div className="h-24 rounded-[26px] bg-[#FFFDF9]/80 dark:bg-[#23201D]" />
+            <div className="h-20 rounded-2xl bg-[#FFFDF9]/80 dark:bg-[#23201D]" />
+          </div>
+        ) : activeTab === "today" ? (
+          <TodayView
+            tasks={tasks}
+            todayKey={todayKey}
+            isDemoData={isDemoData}
+            showCompleted={settings.showCompleted}
+            viewMode={todayViewMode}
+            onChangeViewMode={setTodayViewMode}
+            activeArea={activeSlideArea}
+            onChangeActiveArea={setActiveSlideArea}
+            onToggleComplete={handleToggleComplete}
+            onStartFocus={(t) => setFocusTaskId(t.id)}
+            onSelectTask={(t) => setSelectedTaskId(t.id)}
+            onMoveToToday={handleMoveToToday}
+            onMoveToTomorrow={handleMoveToTomorrow}
+            onOpenQuickCapture={handleOpenQuickCapture}
+            onCreateTasks={handleCreateTasks}
+            onRolloverAllToToday={handleRolloverAllToToday}
+            onRolloverAllToInbox={handleRolloverAllToInbox}
+            onClearDemoData={handleClearDemoOrAll}
+            onVoiceError={(msg) => showToast(msg)}
+          />
+        ) : activeTab === "areas" ? (
+          <AreasInboxView
+            tasks={tasks}
+            todayKey={todayKey}
+            onSelectTask={(t) => setSelectedTaskId(t.id)}
+            onMoveToToday={handleMoveToToday}
+            onDeleteTask={handleDeleteTask}
+            onOpenQuickCapture={handleOpenQuickCapture}
+            onCreateTasks={handleCreateTasks}
+            onVoiceError={(msg) => showToast(msg)}
+          />
+        ) : (
+          <WeekView
+            tasks={tasks}
+            todayKey={todayKey}
+            onToggleComplete={handleToggleComplete}
+            onStartFocus={(t) => setFocusTaskId(t.id)}
+            onSelectTask={(t) => setSelectedTaskId(t.id)}
+            onScheduleTaskToDate={handleScheduleTaskToDate}
+            onOpenQuickCapture={handleOpenQuickCapture}
+          />
+        )}
+      </main>
+
+      <UndoToast toast={toast} onDismiss={() => setToast(null)} />
+
+      <BottomNav
+        activeTab={activeTab}
+        setActiveTab={(tab) => {
+          if (tab === "today" && activeTab === "today") {
+            setTodayViewMode("summary");
+          } else {
+            setActiveTab(tab);
+          }
+        }}
+        inboxCount={inboxCount}
+      />
+
+      <QuickCaptureSheet
+        open={quickCaptureOpen}
+        todayKey={todayKey}
+        defaults={quickDefaults}
+        onClose={() => setQuickCaptureOpen(false)}
+        onSubmit={handleCreateTasks}
+        onVoiceError={(msg) => showToast(msg)}
+      />
+
+      <TaskDetailSheet
+        task={selectedTask}
+        todayKey={todayKey}
+        onClose={() => setSelectedTaskId(null)}
+        onUpdate={handleUpdateTask}
+        onDelete={handleDeleteTask}
+        onStartFocus={(t) => setFocusTaskId(t.id)}
+      />
+
+      <FocusOverlay
+        task={focusTask}
+        onClose={() => setFocusTaskId(null)}
+        onCompleteTask={handleCompleteFromFocus}
+        onToggleSubtask={handleToggleSubtask}
+        onLogSession={handleLogFocusSession}
+      />
+    </div>
+  );
+}
