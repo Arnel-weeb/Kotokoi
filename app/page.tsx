@@ -794,6 +794,7 @@ export default function KairoPlannerPwa() {
             area: activeSlideArea,
           })
         }
+        onOpenSettings={() => setAuthModalOpen(true)}
         onVoiceResult={(result) => {
           const isBacklogTab = activeTab === "areas";
           const drafts =
@@ -846,9 +847,14 @@ export default function KairoPlannerPwa() {
       <AuthModal
         open={authModalOpen}
         isDark={theme === "dark"}
+        soundEnabled={settings.soundEnabled}
         userEmail={cloudUserEmail}
         userName={settings.userName}
         onClose={() => setAuthModalOpen(false)}
+        onToggleTheme={toggleTheme}
+        onToggleSound={() =>
+          setSettings((prev) => ({ ...prev, soundEnabled: !prev.soundEnabled }))
+        }
         onUpdateUserName={(name) =>
           setSettings((prev) => ({ ...prev, userName: name }))
         }

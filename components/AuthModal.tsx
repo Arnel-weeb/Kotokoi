@@ -10,6 +10,10 @@ import {
   Loader2,
   Cloud,
   Check,
+  Sun,
+  Moon,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 import { KotokoiLogo } from "./KotokoiLogo";
 import {
@@ -21,9 +25,12 @@ import {
 export interface AuthModalProps {
   open: boolean;
   isDark: boolean;
+  soundEnabled: boolean;
   userEmail: string | null;
   userName: string;
   onClose: () => void;
+  onToggleTheme: () => void;
+  onToggleSound: () => void;
   onUpdateUserName: (name: string) => void;
   onSignedIn: (userId: string, email: string | null, name?: string) => void;
   onSignedOut: () => void;
@@ -32,9 +39,12 @@ export interface AuthModalProps {
 export function AuthModal({
   open,
   isDark,
+  soundEnabled,
   userEmail,
   userName,
   onClose,
+  onToggleTheme,
+  onToggleSound,
   onUpdateUserName,
   onSignedIn,
   onSignedOut,
@@ -149,6 +159,45 @@ export function AuthModal({
             className="w-8 h-8 rounded-full bg-[#F5F5F5] dark:bg-[#262626] text-[#737373] hover:text-[#111111] dark:hover:text-white flex items-center justify-center cursor-pointer"
           >
             <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Quick App Settings Row (Theme + Sound) */}
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            className="h-10 px-3 rounded-xl bg-[#F5F5F5] dark:bg-[#141414] border border-[#EAEAEA] dark:border-[#262626] text-xs font-semibold text-[#111111] dark:text-white inline-flex items-center justify-center gap-2 cursor-pointer active:scale-95 transition-all"
+          >
+            {isDark ? (
+              <>
+                <Sun className="w-4 h-4 text-[#F97316]" />
+                <span>Modo claro</span>
+              </>
+            ) : (
+              <>
+                <Moon className="w-4 h-4 text-[#F97316]" />
+                <span>Modo oscuro</span>
+              </>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={onToggleSound}
+            className="h-10 px-3 rounded-xl bg-[#F5F5F5] dark:bg-[#141414] border border-[#EAEAEA] dark:border-[#262626] text-xs font-semibold text-[#111111] dark:text-white inline-flex items-center justify-center gap-2 cursor-pointer active:scale-95 transition-all"
+          >
+            {soundEnabled ? (
+              <>
+                <Volume2 className="w-4 h-4 text-[#F97316]" />
+                <span>Sonido: Sí</span>
+              </>
+            ) : (
+              <>
+                <VolumeX className="w-4 h-4 text-[#737373]" />
+                <span>Sonido: No</span>
+              </>
+            )}
           </button>
         </div>
 
