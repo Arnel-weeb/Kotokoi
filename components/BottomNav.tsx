@@ -100,7 +100,7 @@ export function BottomNav({
                 }}
                 aria-label="Redactar tarea manualmente"
                 title="Escribir tarea"
-                className="w-14 h-14 rounded-full bg-white hover:bg-[#F5F5F5] text-[#111111] flex items-center justify-center shadow-md cursor-pointer active:scale-90 transition-all"
+                className="w-14 h-14 rounded-full bg-white hover:bg-[#F97316] text-[#111111] hover:text-white flex items-center justify-center shadow-md cursor-pointer active:scale-90 transition-all"
               >
                 <NotepadPencilIcon className="w-6 h-6" />
               </button>
@@ -113,7 +113,7 @@ export function BottomNav({
                 }}
                 aria-label="Dictar tarea por voz"
                 title="Dictar por voz"
-                className="w-14 h-14 rounded-full bg-[#F97316] hover:bg-[#EA580C] text-white flex items-center justify-center shadow-md cursor-pointer active:scale-90 transition-all"
+                className="w-14 h-14 rounded-full bg-white hover:bg-[#F97316] text-[#111111] hover:text-white flex items-center justify-center shadow-md cursor-pointer active:scale-90 transition-all"
               >
                 <Mic className="w-6 h-6" />
               </button>
