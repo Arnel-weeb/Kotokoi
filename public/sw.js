@@ -1,5 +1,5 @@
-const CACHE_NAME = "kairo-planner-pwa-v26";
-const PRECACHE_URLS = ["/", "/icon.svg", "/bg-room.jpg", "/manifest.webmanifest"];
+const CACHE_NAME = "kairo-planner-pwa-v27";
+const PRECACHE_URLS = ["/", "/icon.svg", "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();

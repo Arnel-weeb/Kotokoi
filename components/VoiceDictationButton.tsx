@@ -73,19 +73,19 @@ export function VoiceDictationButton({
       }
       className={`${baseHeight} rounded-full inline-flex items-center justify-center gap-1.5 shrink-0 transition-all cursor-pointer active:scale-90 ${
         showPauseCue
-          ? "px-2.5 bg-[#2F7D57] text-[#FFFDF9] ring-4 ring-[#6EE7B7]/40 shadow-sm"
+          ? "px-2.5 bg-[#2F7D57] text-[#FFFFFF] ring-4 ring-[#6EE7B7]/40 shadow-sm"
           : isRecording
-          ? "px-2.5 bg-[#D16D3A] text-[#FFFDF9] ring-4 ring-[#D16D3A]/30 shadow-sm"
+          ? "px-2.5 bg-[#F97316] text-[#FFFFFF] ring-4 ring-[#F97316]/30 shadow-sm"
           : isTranscribing
-          ? "px-2 bg-[#EFE5D4] dark:bg-[#3A322B] text-[#88583B] dark:text-[#E59E73] cursor-wait"
-          : "bg-[#EFE5D4]/85 hover:bg-[#E4D5BC] dark:bg-[#3A322B] dark:hover:bg-[#493E35] text-[#5C4E3C] dark:text-[#E5D8C6] hover:text-[#D16D3A]"
+          ? "px-2 bg-[#F2F2F2] dark:bg-[#262626] text-[#111111] dark:text-[#FB923C] cursor-wait"
+          : "bg-[#F2F2F2]/85 hover:bg-[#E4D5BC] dark:bg-[#262626] dark:hover:bg-[#493E35] text-[#525252] dark:text-[#E5E5E5] hover:text-[#F97316]"
       }`}
     >
       {isRecording ? (
         <>
           <span
             className={`w-2 h-2 rounded-full ${
-              showPauseCue ? "bg-[#A7F3D0]" : "bg-[#FFFDF9] animate-pulse"
+              showPauseCue ? "bg-[#A7F3D0]" : "bg-[#FFFFFF] animate-pulse"
             }`}
           />
           <span className="text-[11px] font-mono font-semibold tabular-nums">

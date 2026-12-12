@@ -2,14 +2,14 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Kairo — Planificador Minimalista",
-    short_name: "Kairo",
+    name: "KOTOKOI — Planificador Diario",
+    short_name: "KOTOKOI",
     description:
-      "PWA minimalista y serena para planificar tus actividades del día: casa, trabajo, estudios, vida personal y proyectos.",
+      "PWA minimalista para planificar tus actividades del día: casa, trabajo, estudio, vida personal y proyectos.",
     start_url: "/",
     display: "standalone",
-    background_color: "#2C3236",
-    theme_color: "#2C3236",
+    background_color: "#FFFFFF",
+    theme_color: "#F97316",
     orientation: "portrait",
     categories: ["productivity", "lifestyle", "utilities"],
     icons: [

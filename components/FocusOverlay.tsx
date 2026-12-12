@@ -118,11 +118,11 @@ export function FocusOverlay({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#6E452C]/80 dark:bg-[#14110E]/82 backdrop-blur-xl text-[#FCF3E3] overflow-y-auto animate-fade-in">
+    <div className="fixed inset-0 z-50 bg-[#6E452C]/80 dark:bg-[#14110E]/82 backdrop-blur-xl text-[#FFFFFF] overflow-y-auto animate-fade-in">
       {/* Diffused ambient bokeh glow behind the sharp Focus card */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[420px] h-[420px] rounded-full bg-[#D16D3A]/30 blur-[96px]"
+        className="pointer-events-none absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[420px] h-[420px] rounded-full bg-[#F97316]/30 blur-[96px]"
       />
       <svg
         viewBox="0 0 220 140"
@@ -132,7 +132,7 @@ export function FocusOverlay({
       >
         <path
           d="M0 0H176C142 52 94 102 0 132V0Z"
-          className="fill-[#1E1E1C] dark:fill-[#28231E]"
+          className="fill-[#111111] dark:fill-[#28231E]"
         />
       </svg>
 
@@ -142,13 +142,13 @@ export function FocusOverlay({
           <button
             type="button"
             onClick={onClose}
-            className="w-10 h-10 rounded-full flex items-center justify-center text-[#FCF3E3] hover:bg-white/10 cursor-pointer transition-colors"
+            className="w-10 h-10 rounded-full flex items-center justify-center text-[#FFFFFF] hover:bg-white/10 cursor-pointer transition-colors"
             aria-label="Volver"
           >
             <ChevronLeft className="w-6 h-6 stroke-[1.75]" />
           </button>
 
-          <span className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-[#FCF3E3]">
+          <span className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-[#FFFFFF]">
             <AreaIcon area={task.area} className="w-4 h-4" />
           </span>
 
@@ -157,21 +157,21 @@ export function FocusOverlay({
 
         <main className="space-y-6 my-auto">
           {/* Pure Visual Cream Stage Card */}
-          <section className="relative overflow-hidden rounded-[34px] bg-[#FCF3E3] dark:bg-[#26221E] text-[#1E1E1C] dark:text-[#FCF3E3] px-6 pt-14 pb-12 shadow-float">
+          <section className="relative overflow-hidden rounded-[34px] bg-[#FFFFFF] dark:bg-[#26221E] text-[#111111] dark:text-[#FFFFFF] px-6 pt-14 pb-12 shadow-float">
             <svg
               viewBox="0 0 120 88"
               fill="none"
               aria-hidden="true"
               className="pointer-events-none absolute top-0 left-0 w-28 h-20"
             >
-              <path d="M0 0H74C74 41 41 74 0 74V0Z" fill="#D16D3A" />
-              <circle cx="80" cy="34" r="16" fill="#1E1E1C" />
+              <path d="M0 0H74C74 41 41 74 0 74V0Z" fill="#F97316" />
+              <circle cx="80" cy="34" r="16" fill="#111111" />
               <line
                 x1="26"
                 y1="32"
                 x2="102"
                 y2="32"
-                stroke="#FCF3E3"
+                stroke="#FFFFFF"
                 strokeWidth="1.8"
               />
               <line
@@ -179,7 +179,7 @@ export function FocusOverlay({
                 y1="38"
                 x2="96"
                 y2="38"
-                stroke="#FCF3E3"
+                stroke="#FFFFFF"
                 strokeWidth="1.5"
               />
             </svg>
@@ -190,11 +190,11 @@ export function FocusOverlay({
               aria-hidden="true"
               className="pointer-events-none absolute top-4 right-4 w-16 h-10 opacity-85"
             >
-              <ellipse cx="24" cy="18" rx="6" ry="3.5" fill="#88583B" />
-              <ellipse cx="44" cy="14" rx="5" ry="3" fill="#88583B" />
-              <ellipse cx="60" cy="22" rx="7" ry="3.8" fill="#88583B" />
-              <ellipse cx="36" cy="28" rx="5.5" ry="3" fill="#88583B" />
-              <ellipse cx="14" cy="30" rx="4.5" ry="2.5" fill="#88583B" />
+              <ellipse cx="24" cy="18" rx="6" ry="3.5" fill="#111111" />
+              <ellipse cx="44" cy="14" rx="5" ry="3" fill="#111111" />
+              <ellipse cx="60" cy="22" rx="7" ry="3.8" fill="#111111" />
+              <ellipse cx="36" cy="28" rx="5.5" ry="3" fill="#111111" />
+              <ellipse cx="14" cy="30" rx="4.5" ry="2.5" fill="#111111" />
             </svg>
 
             <svg
@@ -209,14 +209,14 @@ export function FocusOverlay({
               />
             </svg>
 
-            <BotanicalLeafSprig className="w-16 h-18 text-[#1E1E1C] dark:text-[#E5DAC5] absolute left-3 bottom-1 opacity-90" />
+            <BotanicalLeafSprig className="w-16 h-18 text-[#111111] dark:text-[#E5DAC5] absolute left-3 bottom-1 opacity-90" />
 
             <div className="relative z-10 text-center max-w-sm mx-auto">
-              <h1 className="font-display font-normal text-2xl leading-snug text-[#1E1E1C] dark:text-[#FCF3E3]">
+              <h1 className="font-display font-normal text-2xl leading-snug text-[#111111] dark:text-[#FFFFFF]">
                 {task.title}
               </h1>
 
-              <p className="mt-4 font-display font-light text-5xl tracking-tight tabular-nums text-[#1E1E1C] dark:text-[#FCF3E3]">
+              <p className="mt-4 font-display font-light text-5xl tracking-tight tabular-nums text-[#111111] dark:text-[#FFFFFF]">
                 {formattedRemaining}
               </p>
 
@@ -224,7 +224,7 @@ export function FocusOverlay({
                 <div className="h-[3px] w-full rounded-full bg-[#DFD3BE] dark:bg-[#3D3730] overflow-hidden">
                   <div
                     style={{ width: `${progressPct}%` }}
-                    className="h-full rounded-full bg-[#D16D3A] transition-all duration-700 ease-linear"
+                    className="h-full rounded-full bg-[#F97316] transition-all duration-700 ease-linear"
                   />
                 </div>
                 <div className="mt-1.5 flex items-center justify-between text-[11px] font-mono text-[#7D705D] dark:text-[#B5A894]">
@@ -240,7 +240,7 @@ export function FocusOverlay({
                     setRunning(false);
                     setRemainingSeconds(totalSeconds);
                   }}
-                  className="w-9 h-9 rounded-full flex items-center justify-center text-[#1E1E1C] dark:text-[#FCF3E3] hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+                  className="w-9 h-9 rounded-full flex items-center justify-center text-[#111111] dark:text-[#FFFFFF] hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
                   aria-label="Reiniciar"
                 >
                   <RotateCcw className="w-4 h-4" />
@@ -250,7 +250,7 @@ export function FocusOverlay({
                   type="button"
                   onClick={() => setRunning((r) => !r)}
                   aria-label={running ? "Pausar" : "Iniciar"}
-                  className="w-14 h-14 rounded-full bg-[#D16D3A] hover:bg-[#B85B2C] text-[#FFFDF9] flex items-center justify-center shadow-md cursor-pointer active:scale-95 transition-all"
+                  className="w-14 h-14 rounded-full bg-[#F97316] hover:bg-[#EA580C] text-[#FFFFFF] flex items-center justify-center shadow-md cursor-pointer active:scale-95 transition-all"
                 >
                   {running ? (
                     <Pause className="w-6 h-6 fill-current" />
@@ -262,7 +262,7 @@ export function FocusOverlay({
                 <button
                   type="button"
                   onClick={addFiveMinutes}
-                  className="w-9 h-9 rounded-full flex items-center justify-center text-xs font-mono font-semibold text-[#1E1E1C] dark:text-[#FCF3E3] hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+                  className="w-9 h-9 rounded-full flex items-center justify-center text-xs font-mono font-semibold text-[#111111] dark:text-[#FFFFFF] hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
                   aria-label="+5m"
                 >
                   <Plus className="w-3.5 h-3.5" />5
@@ -283,16 +283,16 @@ export function FocusOverlay({
                   aria-label={`${item.min}m`}
                   className={`relative rounded-[20px] p-1.5 pb-3.5 transition-all cursor-pointer active:scale-95 ${
                     active
-                      ? "bg-[#FCF3E3] shadow-md"
-                      : "bg-[#FCF3E3]/80 hover:bg-[#FCF3E3]"
+                      ? "bg-[#FFFFFF] shadow-md"
+                      : "bg-[#FFFFFF]/80 hover:bg-[#FFFFFF]"
                   }`}
                 >
                   <div className="rounded-[14px] bg-[#A99872] py-3.5 px-1 text-center">
-                    <span className="font-display text-xl font-normal text-[#FCF3E3] block leading-none">
+                    <span className="font-display text-xl font-normal text-[#FFFFFF] block leading-none">
                       {item.num}
                     </span>
                   </div>
-                  <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-6 h-6 rounded-full bg-[#D16D3A] text-white flex items-center justify-center shadow-xs">
+                  <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-6 h-6 rounded-full bg-[#F97316] text-white flex items-center justify-center shadow-xs">
                     {active && running ? (
                       <Pause className="w-2.5 h-2.5 fill-current" />
                     ) : (
@@ -305,7 +305,7 @@ export function FocusOverlay({
           </section>
 
           {task.subtasks.length > 0 ? (
-            <section className="rounded-[24px] bg-[#FCF3E3]/95 dark:bg-[#26221E] text-[#1E1E1C] dark:text-[#FCF3E3] p-4 space-y-2">
+            <section className="rounded-[24px] bg-[#FFFFFF]/95 dark:bg-[#26221E] text-[#111111] dark:text-[#FFFFFF] p-4 space-y-2">
               {task.subtasks.map((st) => (
                 <button
                   key={st.id}
@@ -316,7 +316,7 @@ export function FocusOverlay({
                   <span
                     className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 ${
                       st.completed
-                        ? "bg-[#D16D3A] border-[#D16D3A] text-white"
+                        ? "bg-[#F97316] border-[#F97316] text-white"
                         : "border-[#B9AA92]"
                     }`}
                   >
@@ -343,9 +343,9 @@ export function FocusOverlay({
             type="button"
             onClick={handleFinishTask}
             aria-label="Completar"
-            className="w-full h-13 py-3.5 rounded-2xl bg-[#1E1E1C] hover:bg-[#2C2B28] text-[#FCF3E3] flex items-center justify-center shadow-md cursor-pointer active:scale-[0.98] transition-all"
+            className="w-full h-13 py-3.5 rounded-2xl bg-[#111111] hover:bg-[#2C2B28] text-[#FFFFFF] flex items-center justify-center shadow-md cursor-pointer active:scale-[0.98] transition-all"
           >
-            <Check className="w-6 h-6 stroke-[2.6] text-[#D16D3A]" />
+            <Check className="w-6 h-6 stroke-[2.6] text-[#F97316]" />
           </button>
         </footer>
       </div>

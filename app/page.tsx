@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Smartphone } from "lucide-react";
+import { Moon, Smartphone, Sun } from "lucide-react";
 import {
   AppSettings,
   AppTab,
@@ -29,7 +29,7 @@ import {
 import { parseQuickTaskInput } from "../lib/smartParser";
 import { splitTranscribedTasks } from "../lib/voiceSplit";
 import { playCompleteChime, playFocusDoneChime } from "../lib/sound";
-import { CornerOrganicWave, MinimalMenuDotIcon } from "../components/BotanicalArt";
+import { KotokoiLogo } from "../components/KotokoiLogo";
 import { AmbientBackdrop } from "../components/AmbientBackdrop";
 import { TodayView, TodayViewMode } from "../components/TodayView";
 import { AreasInboxView } from "../components/AreasInboxView";
@@ -571,24 +571,17 @@ export default function KairoPlannerPwa() {
     <div className="min-h-screen flex flex-col relative overflow-x-hidden">
       <AmbientBackdrop activeArea={activeSlideArea} />
 
-      <header className="relative z-10 max-w-xl w-full mx-auto px-5 pt-4 pb-2 flex items-center justify-between">
-        <CornerOrganicWave className="w-36 h-24 absolute top-0 right-0 -z-0" />
-
+      <header className="relative z-10 max-w-xl w-full mx-auto px-5 pt-5 pb-3 flex items-center justify-between">
         <button
           type="button"
           onClick={() => {
             setActiveTab("today");
             setTodayViewMode("summary");
           }}
-          aria-label="Kairo"
-          className="relative z-10 flex items-center gap-2 cursor-pointer"
+          aria-label="KOTOKOI"
+          className="relative z-10 flex items-center cursor-pointer active:opacity-80 transition-opacity"
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/icon.svg"
-            alt="Kairo"
-            className="w-9 h-9 rounded-full border border-[#DFD1BC] dark:border-[#3A332B] shadow-2xs"
-          />
+          <KotokoiLogo isDark={theme === "dark"} />
         </button>
 
         <div className="relative z-10 flex items-center gap-2">
@@ -597,19 +590,24 @@ export default function KairoPlannerPwa() {
               type="button"
               onClick={handleInstallPwa}
               aria-label="Instalar PWA"
-              className="w-8 h-8 rounded-full bg-[#D16D3A] text-[#FFFDF9] flex items-center justify-center cursor-pointer"
+              className="w-9 h-9 rounded-full bg-[#F97316] text-white flex items-center justify-center cursor-pointer shadow-xs active:scale-90 transition-transform"
             >
-              <Smartphone className="w-3.5 h-3.5" />
+              <Smartphone className="w-4 h-4" />
             </button>
           ) : null}
 
           <button
             type="button"
             onClick={toggleTheme}
-            aria-label="Tema"
-            className="w-10 h-10 rounded-full flex items-center justify-center cursor-pointer active:scale-90 transition-transform"
+            aria-label="Cambiar tema"
+            title={theme === "dark" ? "Modo claro" : "Modo oscuro"}
+            className="w-9 h-9 rounded-full bg-white dark:bg-[#1B1B1B] border border-[#EAEAEA] dark:border-[#262626] text-[#111111] dark:text-white flex items-center justify-center cursor-pointer active:scale-90 transition-all shadow-xs"
           >
-            <MinimalMenuDotIcon isDark={theme === "dark"} />
+            {theme === "dark" ? (
+              <Sun className="w-4 h-4" />
+            ) : (
+              <Moon className="w-4 h-4" />
+            )}
           </button>
         </div>
       </header>
@@ -679,6 +677,34 @@ export default function KairoPlannerPwa() {
           }
         }}
         inboxCount={inboxCount}
+        todayKey={todayKey}
+        defaultArea={activeSlideArea}
+        onQuickAddManual={() =>
+          handleOpenQuickCapture({
+            scheduledDate: activeTab === "areas" ? null : todayKey,
+            area: activeSlideArea,
+          })
+        }
+        onVoiceResult={(result) => {
+          const isBacklogTab = activeTab === "areas";
+          const drafts =
+            result.tasks.length > 0
+              ? isBacklogTab
+                ? result.tasks.map((d) => ({
+                    ...d,
+                    scheduledDate:
+                      d.scheduledDate === todayKey ? null : d.scheduledDate,
+                  }))
+                : result.tasks
+              : undefined;
+          handleOpenQuickCapture({
+            scheduledDate: isBacklogTab ? null : todayKey,
+            area: activeSlideArea,
+            initialVoiceDrafts: drafts,
+            initialText: drafts ? "" : result.text,
+          });
+        }}
+        onVoiceError={(msg) => showToast(msg)}
       />
 
       <QuickCaptureSheet

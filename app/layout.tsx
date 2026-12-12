@@ -3,8 +3,8 @@ import "./globals.css";
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#2C3236" },
-    { media: "(prefers-color-scheme: dark)", color: "#161A1D" },
+    { media: "(prefers-color-scheme: light)", color: "#FFFFFF" },
+    { media: "(prefers-color-scheme: dark)", color: "#111111" },
   ],
   width: "device-width",
   initialScale: 1,
@@ -14,14 +14,14 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "Kairo | Planificador Diario Minimalista",
+  title: "KOTOKOI | Planificador Diario",
   description:
-    "Planifica con calma y agilidad tus actividades del día: casa, trabajo, estudios, vida personal y proyectos.",
+    "Planifica con claridad y agilidad tus actividades del día: casa, trabajo, estudio, vida personal y proyectos.",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "Kairo",
+    title: "KOTOKOI",
   },
   icons: {
     icon: "/icon.svg",
@@ -64,7 +64,7 @@ export default function RootLayout({
         />
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
-      <body className="font-sans antialiased bg-[#2C3236] dark:bg-[#161A1D] text-[#171615] dark:text-[#FFFBF4] selection:bg-[#D16D3A] selection:text-white">
+      <body className="font-sans antialiased bg-[#FAFAFA] dark:bg-[#111111] text-[#111111] dark:text-[#FFFFFF] selection:bg-[#F97316] selection:text-white">
         {children}
       </body>
     </html>

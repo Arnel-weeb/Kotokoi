@@ -92,29 +92,29 @@ export function AreasInboxView({
   return (
     <div className="space-y-4">
       {/* Compact Backlog HUD Header */}
-      <section className="flex items-center justify-between gap-2.5 rounded-2xl bg-[#FFFDF9] dark:bg-[#2F2822] border border-[#F3E9DA] dark:border-[#4A3F35] shadow-[0_10px_24px_-6px_rgba(22,10,2,0.34)] px-3.5 py-2.5">
+      <section className="flex items-center justify-between gap-2.5 rounded-2xl bg-[#FFFFFF] dark:bg-[#1B1B1B] border border-[#EAEAEA] dark:border-[#2A2A2A] shadow-[0_10px_24px_-6px_rgba(22,10,2,0.34)] px-3.5 py-2.5">
         <div className="flex items-center gap-2">
-          <Inbox className="w-4 h-4 text-[#D16D3A]" />
-          <h1 className="font-display text-sm font-semibold tracking-wide text-[#171615] dark:text-[#FFFBF4]">
+          <Inbox className="w-4 h-4 text-[#F97316]" />
+          <h1 className="font-display text-sm font-semibold tracking-wide text-[#111111] dark:text-[#FFFFFF]">
             Backlog
           </h1>
         </div>
-        <span className="text-xs font-mono font-bold text-[#6B5D4B] dark:text-[#C5B8A5]">
+        <span className="text-xs font-mono font-bold text-[#666666] dark:text-[#A3A3A3]">
           {allBacklog.length}
         </span>
       </section>
 
       {/* Search Pill + Add-to-Backlog (+) Button */}
       <section className="flex items-center gap-2.5">
-        <div className="flex-1 flex items-center gap-2.5 rounded-2xl bg-[#FFFDF9] dark:bg-[#2F2822] border border-[#F2E7D6] dark:border-[#4A3F35] shadow-[0_8px_20px_-6px_rgba(22,10,2,0.34)] px-4 py-2.5 focus-within:ring-2 focus-within:ring-[#D16D3A]">
-          <Search className="w-4 h-4 text-[#7A6B57] dark:text-[#C5B8A5] shrink-0" />
+        <div className="flex-1 flex items-center gap-2.5 rounded-2xl bg-[#FFFFFF] dark:bg-[#1B1B1B] border border-[#EAEAEA] dark:border-[#2A2A2A] shadow-[0_8px_20px_-6px_rgba(22,10,2,0.34)] px-4 py-2.5 focus-within:ring-2 focus-within:ring-[#F97316]">
+          <Search className="w-4 h-4 text-[#737373] dark:text-[#A3A3A3] shrink-0" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="..."
             aria-label="Buscar en backlog"
-            className="w-full bg-transparent text-sm font-medium text-[#171615] dark:text-[#FFFBF4] placeholder:text-[#9A8B76] outline-none"
+            className="w-full bg-transparent text-sm font-medium text-[#111111] dark:text-[#FFFFFF] placeholder:text-[#8A8A8A] outline-none"
           />
         </div>
 
@@ -126,7 +126,7 @@ export function AreasInboxView({
               area: selectedScope === "all" ? "casa" : selectedScope,
             })
           }
-          className="w-11 h-11 rounded-2xl bg-[#D16D3A] hover:bg-[#B85B2C] text-[#FFFDF9] flex items-center justify-center shadow-[0_8px_18px_-4px_rgba(22,10,2,0.38)] shrink-0 cursor-pointer active:scale-95 transition-all"
+          className="w-11 h-11 rounded-2xl bg-[#F97316] hover:bg-[#EA580C] text-[#FFFFFF] flex items-center justify-center shadow-[0_8px_18px_-4px_rgba(22,10,2,0.38)] shrink-0 cursor-pointer active:scale-95 transition-all"
           aria-label="Nueva idea en backlog"
         >
           <Plus className="w-5 h-5" />
@@ -143,8 +143,8 @@ export function AreasInboxView({
             title="Todo"
             className={`h-11 rounded-2xl flex items-center justify-center gap-1 cursor-pointer active:scale-95 transition-all ${
               selectedScope === "all"
-                ? "bg-[#191715] dark:bg-[#FFFDF9] text-[#FFFDF9] dark:text-[#191715] ring-2 ring-[#FFFDF9]/85 shadow-[0_8px_18px_-4px_rgba(20,9,2,0.45)]"
-                : "bg-[#FAF2E4]/95 dark:bg-[#2F2822]/95 border border-[#EFE3D0] dark:border-[#463C32] text-[#2C241B] dark:text-[#E5D8C6] shadow-[0_6px_14px_-4px_rgba(20,9,2,0.28)]"
+                ? "bg-[#111111] dark:bg-[#FFFFFF] text-[#FFFFFF] dark:text-[#111111] ring-2 ring-[#FFFFFF]/85 shadow-[0_8px_18px_-4px_rgba(20,9,2,0.45)]"
+                : "bg-[#F5F5F5]/95 dark:bg-[#1B1B1B]/95 border border-[#EFE3D0] dark:border-[#2A2A2A] text-[#2C241B] dark:text-[#E5E5E5] shadow-[0_6px_14px_-4px_rgba(20,9,2,0.28)]"
             }`}
           >
             <Inbox className="w-4 h-4" />
@@ -164,8 +164,8 @@ export function AreasInboxView({
               title={AREA_META[areaId].label}
               className={`h-11 rounded-2xl flex items-center justify-center gap-1 cursor-pointer active:scale-95 transition-all ${
                 selectedScope === areaId
-                  ? "bg-[#191715] dark:bg-[#FFFDF9] text-[#FFFDF9] dark:text-[#191715] ring-2 ring-[#FFFDF9]/85 shadow-[0_8px_18px_-4px_rgba(20,9,2,0.45)]"
-                  : "bg-[#FAF2E4]/95 dark:bg-[#2F2822]/95 border border-[#EFE3D0] dark:border-[#463C32] text-[#2C241B] dark:text-[#E5D8C6] shadow-[0_6px_14px_-4px_rgba(20,9,2,0.28)]"
+                  ? "bg-[#111111] dark:bg-[#FFFFFF] text-[#FFFFFF] dark:text-[#111111] ring-2 ring-[#FFFFFF]/85 shadow-[0_8px_18px_-4px_rgba(20,9,2,0.45)]"
+                  : "bg-[#F5F5F5]/95 dark:bg-[#1B1B1B]/95 border border-[#EFE3D0] dark:border-[#2A2A2A] text-[#2C241B] dark:text-[#E5E5E5] shadow-[0_6px_14px_-4px_rgba(20,9,2,0.28)]"
               }`}
             >
               <AreaIcon area={areaId} className="w-4 h-4" />
@@ -273,7 +273,7 @@ export function AreasInboxView({
             return (
               <div
                 key={task.id}
-                className="group rounded-2xl bg-[#FFFDF9] dark:bg-[#2F2822] border border-dashed border-[#DFD2BC] dark:border-[#4A3F35] hover:border-solid hover:border-[#D16D3A]/60 shadow-[0_8px_20px_-6px_rgba(22,10,2,0.3)] px-3.5 py-3 flex items-center gap-3 transition-all"
+                className="group rounded-2xl bg-[#FFFFFF] dark:bg-[#1B1B1B] border border-dashed border-[#E5E5E5] dark:border-[#2A2A2A] hover:border-solid hover:border-[#F97316]/60 shadow-[0_8px_20px_-6px_rgba(22,10,2,0.3)] px-3.5 py-3 flex items-center gap-3 transition-all"
               >
                 {/* Category Icon Pill */}
                 <button
@@ -291,10 +291,10 @@ export function AreasInboxView({
                   onClick={() => onSelectTask(task)}
                   className="flex-1 min-w-0 text-left cursor-pointer"
                 >
-                  <p className="text-[14px] font-medium leading-snug text-[#171615] dark:text-[#FFFBF4] truncate">
+                  <p className="text-[14px] font-medium leading-snug text-[#111111] dark:text-[#FFFFFF] truncate">
                     {task.title}
                   </p>
-                  <div className="mt-0.5 flex items-center gap-2 text-[11px] font-mono text-[#7A6B57] dark:text-[#B8AA96]">
+                  <div className="mt-0.5 flex items-center gap-2 text-[11px] font-mono text-[#737373] dark:text-[#8E8E93]">
                     <span className="inline-flex items-center gap-1">
                       <span
                         className={`w-1.5 h-1.5 rounded-full ${areaMeta.dotClass}`}
@@ -303,7 +303,7 @@ export function AreasInboxView({
                     </span>
                     <span>{formatMinutesCompact(task.durationMin)}</span>
                     {task.time ? (
-                      <span className="text-[#D16D3A] font-semibold">
+                      <span className="text-[#F97316] font-semibold">
                         {task.time}
                       </span>
                     ) : null}
@@ -317,7 +317,7 @@ export function AreasInboxView({
                     onClick={() => onMoveToToday(task.id)}
                     aria-label="Añadir al flujo de hoy"
                     title="Añadir al flujo"
-                    className="h-9 px-3 rounded-xl bg-[#D16D3A] hover:bg-[#B85B2C] text-[#FFFDF9] text-xs font-mono font-semibold inline-flex items-center gap-1 shadow-xs cursor-pointer active:scale-95 transition-all"
+                    className="h-9 px-3 rounded-xl bg-[#F97316] hover:bg-[#EA580C] text-[#FFFFFF] text-xs font-mono font-semibold inline-flex items-center gap-1 shadow-xs cursor-pointer active:scale-95 transition-all"
                   >
                     <span>Hoy</span>
                     <ArrowUpRight className="w-3.5 h-3.5 stroke-[2.4]" />
@@ -328,7 +328,7 @@ export function AreasInboxView({
                     onClick={() => onDeleteTask(task.id)}
                     aria-label="Descartar del backlog"
                     title="Descartar"
-                    className="w-8 h-9 rounded-xl bg-[#F3E9D8]/80 dark:bg-[#3A322B] text-[#8C7D67] hover:text-[#B84A2C] flex items-center justify-center cursor-pointer active:scale-90 transition-all"
+                    className="w-8 h-9 rounded-xl bg-[#F2F2F2]/80 dark:bg-[#262626] text-[#7A7A7A] hover:text-[#B84A2C] flex items-center justify-center cursor-pointer active:scale-90 transition-all"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -346,7 +346,7 @@ export function AreasInboxView({
               })
             }
             aria-label="Añadir idea al backlog"
-            className="w-full rounded-[24px] bg-[#FAF2E4]/92 hover:bg-[#FFFDF9] dark:bg-[#2B241E]/92 border border-dashed border-[#DFD2BC] dark:border-[#463C32] shadow-[0_8px_20px_-6px_rgba(22,10,2,0.3)] py-10 flex items-center justify-center text-[#5C4E3C] dark:text-[#E5D8C6] hover:text-[#D16D3A] cursor-pointer transition-all"
+            className="w-full rounded-[24px] bg-[#F5F5F5]/92 hover:bg-[#FFFFFF] dark:bg-[#1B1B1B]/92 border border-dashed border-[#E5E5E5] dark:border-[#2A2A2A] shadow-[0_8px_20px_-6px_rgba(22,10,2,0.3)] py-10 flex items-center justify-center text-[#525252] dark:text-[#E5E5E5] hover:text-[#F97316] cursor-pointer transition-all"
           >
             <Plus className="w-6 h-6 stroke-[1.75]" />
           </button>

@@ -88,8 +88,8 @@ export function WeekView({
     <div className="space-y-5">
       {/* High-Contrast HUD Week Controls */}
       <section className="space-y-3">
-        <div className="flex items-center justify-between rounded-2xl bg-[#FFFDF9] dark:bg-[#2F2822] border border-[#F2E7D6] dark:border-[#4A3F35] shadow-[0_10px_24px_-6px_rgba(22,10,2,0.34)] px-4 py-2.5">
-          <span className="font-mono text-xs font-bold tracking-wider text-[#171615] dark:text-[#FFFBF4]">
+        <div className="flex items-center justify-between rounded-2xl bg-[#FFFFFF] dark:bg-[#1B1B1B] border border-[#EAEAEA] dark:border-[#2A2A2A] shadow-[0_10px_24px_-6px_rgba(22,10,2,0.34)] px-4 py-2.5">
+          <span className="font-mono text-xs font-bold tracking-wider text-[#111111] dark:text-[#FFFFFF]">
             {selectedCompactDate}
             {selectedActiveMin > 0
               ? ` · ${formatMinutesCompact(selectedActiveMin)}`
@@ -104,7 +104,7 @@ export function WeekView({
                 setWindowStartKey(prev);
                 setSelectedDayKey(prev);
               }}
-              className="w-8 h-8 rounded-full bg-[#EFE5D4] dark:bg-[#3F362E] text-[#2C241B] dark:text-[#E5D8C6] flex items-center justify-center cursor-pointer"
+              className="w-8 h-8 rounded-full bg-[#F2F2F2] dark:bg-[#262626] text-[#2C241B] dark:text-[#E5E5E5] flex items-center justify-center cursor-pointer"
               aria-label="-7d"
             >
               <ChevronLeft className="w-4 h-4" />
@@ -115,7 +115,7 @@ export function WeekView({
                 setWindowStartKey(todayKey);
                 setSelectedDayKey(todayKey);
               }}
-              className="w-8 h-8 rounded-full bg-[#EFE5D4] dark:bg-[#3F362E] text-[#171615] dark:text-[#FFFBF4] flex items-center justify-center cursor-pointer"
+              className="w-8 h-8 rounded-full bg-[#F2F2F2] dark:bg-[#262626] text-[#111111] dark:text-[#FFFFFF] flex items-center justify-center cursor-pointer"
               aria-label="Hoy"
             >
               <Sun className="w-4 h-4" />
@@ -127,7 +127,7 @@ export function WeekView({
                 setWindowStartKey(next);
                 setSelectedDayKey(next);
               }}
-              className="w-8 h-8 rounded-full bg-[#EFE5D4] dark:bg-[#3F362E] text-[#2C241B] dark:text-[#E5D8C6] flex items-center justify-center cursor-pointer"
+              className="w-8 h-8 rounded-full bg-[#F2F2F2] dark:bg-[#262626] text-[#2C241B] dark:text-[#E5E5E5] flex items-center justify-center cursor-pointer"
               aria-label="+7d"
             >
               <ChevronRight className="w-4 h-4" />
@@ -154,15 +154,15 @@ export function WeekView({
                 onClick={() => setSelectedDayKey(d.dateKey)}
                 className={`flex flex-col items-center py-2.5 px-1 rounded-2xl border transition-all cursor-pointer active:scale-95 ${
                   isSelected
-                    ? "bg-[#D16D3A] text-[#FFFDF9] border-[#FFFDF9]/80 ring-2 ring-[#FFFDF9]/75 shadow-[0_10px_22px_-4px_rgba(22,10,2,0.44)]"
+                    ? "bg-[#F97316] text-[#FFFFFF] border-[#FFFFFF]/80 ring-2 ring-[#FFFFFF]/75 shadow-[0_10px_22px_-4px_rgba(22,10,2,0.44)]"
                     : d.isToday
-                    ? "bg-[#FFFDF9] dark:bg-[#383029] border-[#F2E7D6] dark:border-[#574A3E] text-[#171615] dark:text-[#FFFBF4] shadow-[0_8px_18px_-4px_rgba(22,10,2,0.32)]"
-                    : "bg-[#FAF2E4]/95 dark:bg-[#2B241E]/95 border-[#EADCC8] dark:border-[#42382F] text-[#3B3024] dark:text-[#D8CBB8] shadow-[0_6px_14px_-4px_rgba(22,10,2,0.26)]"
+                    ? "bg-[#FFFFFF] dark:bg-[#383029] border-[#EAEAEA] dark:border-[#574A3E] text-[#111111] dark:text-[#FFFFFF] shadow-[0_8px_18px_-4px_rgba(22,10,2,0.32)]"
+                    : "bg-[#F5F5F5]/95 dark:bg-[#1B1B1B]/95 border-[#EADCC8] dark:border-[#2A2A2A] text-[#3B3024] dark:text-[#D8CBB8] shadow-[0_6px_14px_-4px_rgba(22,10,2,0.26)]"
                 }`}
               >
                 <span
                   className={`text-[10px] font-mono font-semibold uppercase ${
-                    isSelected ? "text-[#FFFDF9]/85" : "text-[#8C7D67]"
+                    isSelected ? "text-[#FFFFFF]/85" : "text-[#7A7A7A]"
                   }`}
                 >
                   {d.weekdayShort.slice(0, 1)}
@@ -177,7 +177,7 @@ export function WeekView({
                       <span
                         key={a}
                         className={`w-1.5 h-1.5 rounded-full ${
-                          isSelected ? "bg-[#FFFDF9]" : AREA_META[a].dotClass
+                          isSelected ? "bg-[#FFFFFF]" : AREA_META[a].dotClass
                         }`}
                       />
                     ))
@@ -200,7 +200,7 @@ export function WeekView({
                   <div
                     style={{ width: `${loadPct}%` }}
                     className={`h-full rounded-full ${
-                      isSelected ? "bg-white" : "bg-[#88583B]"
+                      isSelected ? "bg-white" : "bg-[#111111]"
                     }`}
                   />
                 </div>
@@ -232,7 +232,7 @@ export function WeekView({
                 onOpenQuickCapture({ scheduledDate: selectedDayKey })
               }
               aria-label="Nueva"
-              className="w-full py-3 rounded-2xl bg-[#FAF2E4]/92 hover:bg-[#FFFDF9] dark:bg-[#2B241E]/92 border border-[#E7D8C3] dark:border-[#463C32] shadow-[0_6px_16px_-4px_rgba(22,10,2,0.28)] flex items-center justify-center text-[#5C4E3C] dark:text-[#E5D8C6] hover:text-[#D16D3A] cursor-pointer transition-all"
+              className="w-full py-3 rounded-2xl bg-[#F5F5F5]/92 hover:bg-[#FFFFFF] dark:bg-[#1B1B1B]/92 border border-[#E7D8C3] dark:border-[#2A2A2A] shadow-[0_6px_16px_-4px_rgba(22,10,2,0.28)] flex items-center justify-center text-[#525252] dark:text-[#E5E5E5] hover:text-[#F97316] cursor-pointer transition-all"
             >
               <Plus className="w-5 h-5" />
             </button>
@@ -244,7 +244,7 @@ export function WeekView({
               onOpenQuickCapture({ scheduledDate: selectedDayKey })
             }
             aria-label="Nueva"
-            className="w-full rounded-[24px] bg-[#FAF2E4]/92 hover:bg-[#FFFDF9] dark:bg-[#2B241E]/92 border border-[#E7D8C3] dark:border-[#463C32] shadow-[0_8px_20px_-6px_rgba(22,10,2,0.3)] py-10 flex items-center justify-center text-[#5C4E3C] dark:text-[#E5D8C6] hover:text-[#D16D3A] cursor-pointer transition-all"
+            className="w-full rounded-[24px] bg-[#F5F5F5]/92 hover:bg-[#FFFFFF] dark:bg-[#1B1B1B]/92 border border-[#E7D8C3] dark:border-[#2A2A2A] shadow-[0_8px_20px_-6px_rgba(22,10,2,0.3)] py-10 flex items-center justify-center text-[#525252] dark:text-[#E5E5E5] hover:text-[#F97316] cursor-pointer transition-all"
           >
             <Plus className="w-6 h-6 stroke-[2]" />
           </button>
@@ -253,7 +253,7 @@ export function WeekView({
 
       {/* Inbox Quick-Assign Strip */}
       {inboxTasks.length > 0 ? (
-        <section className="rounded-[24px] bg-[#F5EBDC]/95 dark:bg-[#2B241E]/95 border border-[#E6D7C0] dark:border-[#463C32] shadow-[0_10px_24px_-6px_rgba(22,10,2,0.32)] p-3.5 space-y-2">
+        <section className="rounded-[24px] bg-[#F5EBDC]/95 dark:bg-[#1B1B1B]/95 border border-[#E6D7C0] dark:border-[#2A2A2A] shadow-[0_10px_24px_-6px_rgba(22,10,2,0.32)] p-3.5 space-y-2">
           <div className="flex items-center gap-1.5 px-1 text-[#84755E]">
             <Inbox className="w-3.5 h-3.5" />
             <span className="text-[11px] font-mono font-semibold">
@@ -267,13 +267,13 @@ export function WeekView({
               return (
                 <div
                   key={task.id}
-                  className="flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-[#FFFDF9] dark:bg-[#2A2622] border border-[#EAE0CE] dark:border-[#38322C]"
+                  className="flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-[#FFFFFF] dark:bg-[#2A2622] border border-[#E8E8E8] dark:border-[#262626]"
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     <span
                       className={`w-2 h-2 rounded-full shrink-0 ${area.dotClass}`}
                     />
-                    <span className="text-xs font-medium text-[#1E1E1C] dark:text-[#F5EDE0] truncate">
+                    <span className="text-xs font-medium text-[#111111] dark:text-[#F5EDE0] truncate">
                       {task.title}
                     </span>
                   </div>
@@ -281,7 +281,7 @@ export function WeekView({
                     type="button"
                     onClick={() => onScheduleTaskToDate(task.id, selectedDayKey)}
                     aria-label="Asignar"
-                    className="w-7 h-7 rounded-lg bg-[#D16D3A] text-[#FFFDF9] flex items-center justify-center shrink-0 cursor-pointer active:scale-90 transition-transform"
+                    className="w-7 h-7 rounded-lg bg-[#F97316] text-[#FFFFFF] flex items-center justify-center shrink-0 cursor-pointer active:scale-90 transition-transform"
                   >
                     <ArrowRight className="w-3.5 h-3.5" />
                   </button>

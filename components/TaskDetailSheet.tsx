@@ -122,18 +122,18 @@ export function TaskDetailSheet({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#1E1E1C]/35 dark:bg-black/55 backdrop-blur-md animate-fade-in"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#111111]/35 dark:bg-black/55 backdrop-blur-md animate-fade-in"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md max-h-[90vh] overflow-y-auto bg-[#FAF3E6]/95 dark:bg-[#211E1B]/95 backdrop-blur-xl rounded-t-[32px] sm:rounded-[32px] border border-white/80 dark:border-[#3A342E] shadow-float p-5 pb-safe animate-slide-up"
+        className="w-full max-w-md max-h-[90vh] overflow-y-auto bg-[#F5F5F5]/95 dark:bg-[#211E1B]/95 backdrop-blur-xl rounded-t-[32px] sm:rounded-[32px] border border-white/80 dark:border-[#3A342E] shadow-float p-5 pb-safe animate-slide-up"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="w-10 h-1 rounded-full bg-[#D8CBB5] dark:bg-[#3E3831] mx-auto mb-3 sm:hidden" />
 
         {/* Minimal HUD Top Bar */}
         <div className="flex items-center justify-between gap-2 mb-3">
-          <div className="inline-flex items-center gap-2 text-[#1E1E1C] dark:text-[#FCF3E3]">
+          <div className="inline-flex items-center gap-2 text-[#111111] dark:text-[#FFFFFF]">
             <span
               className={`w-7 h-7 rounded-xl flex items-center justify-center ${AREA_META[task.area].softBgClass} ${AREA_META[task.area].textClass}`}
             >
@@ -151,7 +151,7 @@ export function TaskDetailSheet({
                 onDelete(task.id);
                 onClose();
               }}
-              className="w-8 h-8 rounded-full hover:bg-[#EFE5D4] dark:hover:bg-[#312C26] text-[#8C7D67] hover:text-[#B84A2C] flex items-center justify-center cursor-pointer transition-colors"
+              className="w-8 h-8 rounded-full hover:bg-[#F2F2F2] dark:hover:bg-[#312C26] text-[#7A7A7A] hover:text-[#B84A2C] flex items-center justify-center cursor-pointer transition-colors"
               aria-label="Eliminar"
             >
               <Trash2 className="w-4 h-4" />
@@ -159,7 +159,7 @@ export function TaskDetailSheet({
             <button
               type="button"
               onClick={onClose}
-              className="w-8 h-8 rounded-full hover:bg-[#EFE5D4] dark:hover:bg-[#312C26] text-[#7A6F5D] flex items-center justify-center cursor-pointer"
+              className="w-8 h-8 rounded-full hover:bg-[#F2F2F2] dark:hover:bg-[#312C26] text-[#7A6F5D] flex items-center justify-center cursor-pointer"
               aria-label="Cerrar"
             >
               <X className="w-4 h-4" />
@@ -179,7 +179,7 @@ export function TaskDetailSheet({
               e.currentTarget.blur();
             }
           }}
-          className="w-full font-display text-xl font-medium leading-snug text-[#1E1E1C] dark:text-[#F5EDE0] bg-transparent outline-none border-b border-[#D8CBB5] dark:border-[#3D3730] focus:border-[#D16D3A] pb-1.5 resize-none"
+          className="w-full font-display text-xl font-medium leading-snug text-[#111111] dark:text-[#F5EDE0] bg-transparent outline-none border-b border-[#D8CBB5] dark:border-[#3D3730] focus:border-[#F97316] pb-1.5 resize-none"
         />
 
         <textarea
@@ -188,7 +188,7 @@ export function TaskDetailSheet({
           onBlur={commitNotes}
           rows={2}
           placeholder="..."
-          className="mt-2.5 w-full text-sm text-[#5C5243] dark:text-[#D5C9B6] placeholder:text-[#A39580] bg-[#FFFDF9] dark:bg-[#282420] border border-[#E8DCC8] dark:border-[#38322C] rounded-2xl p-3 outline-none focus:border-[#D16D3A] resize-none"
+          className="mt-2.5 w-full text-sm text-[#5C5243] dark:text-[#D5C9B6] placeholder:text-[#A39580] bg-[#FFFFFF] dark:bg-[#1B1B1B] border border-[#E8E8E8] dark:border-[#262626] rounded-2xl p-3 outline-none focus:border-[#F97316] resize-none"
         />
 
         {/* Subtasks Checklist (zero heading text) */}
@@ -196,14 +196,14 @@ export function TaskDetailSheet({
           {task.subtasks.map((st) => (
             <div
               key={st.id}
-              className="flex items-center gap-2.5 bg-[#FFFDF9] dark:bg-[#282420] border border-[#EAE0CE] dark:border-[#38322C] rounded-xl px-3 py-2"
+              className="flex items-center gap-2.5 bg-[#FFFFFF] dark:bg-[#1B1B1B] border border-[#E8E8E8] dark:border-[#262626] rounded-xl px-3 py-2"
             >
               <button
                 type="button"
                 onClick={() => toggleSubtask(st.id)}
                 className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 cursor-pointer ${
                   st.completed
-                    ? "bg-[#D16D3A] border-[#D16D3A] text-white"
+                    ? "bg-[#F97316] border-[#F97316] text-white"
                     : "border-[#B9AA92] dark:border-[#6A6053]"
                 }`}
               >
@@ -213,7 +213,7 @@ export function TaskDetailSheet({
                 className={`flex-1 text-sm ${
                   st.completed
                     ? "line-through text-[#9A8E7A]"
-                    : "text-[#1E1E1C] dark:text-[#F5EDE0]"
+                    : "text-[#111111] dark:text-[#F5EDE0]"
                 }`}
               >
                 {st.title}
@@ -235,13 +235,13 @@ export function TaskDetailSheet({
               value={newSubtask}
               onChange={(e) => setNewSubtask(e.target.value)}
               placeholder="+"
-              className="flex-1 text-sm bg-[#FFFDF9] dark:bg-[#282420] border border-[#E5D8C3] dark:border-[#38322C] rounded-xl px-3 py-2 text-[#1E1E1C] dark:text-[#F5EDE0] placeholder:text-[#A39580] outline-none focus:border-[#D16D3A]"
+              className="flex-1 text-sm bg-[#FFFFFF] dark:bg-[#1B1B1B] border border-[#E5E5E5] dark:border-[#262626] rounded-xl px-3 py-2 text-[#111111] dark:text-[#F5EDE0] placeholder:text-[#A39580] outline-none focus:border-[#F97316]"
             />
             <button
               type="submit"
               disabled={!newSubtask.trim()}
               aria-label="Añadir paso"
-              className="w-10 rounded-xl bg-[#1E1E1C] dark:bg-[#FCF3E3] text-[#FCF3E3] dark:text-[#1E1E1C] flex items-center justify-center disabled:opacity-35 cursor-pointer"
+              className="w-10 rounded-xl bg-[#111111] dark:bg-[#FFFFFF] text-[#FFFFFF] dark:text-[#111111] flex items-center justify-center disabled:opacity-35 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
             </button>
@@ -262,8 +262,8 @@ export function TaskDetailSheet({
                 title={meta.label}
                 className={`h-10 rounded-xl flex items-center justify-center cursor-pointer transition-all ${
                   active
-                    ? "bg-[#1E1E1C] text-[#FCF3E3] dark:bg-[#FCF3E3] dark:text-[#1E1E1C]"
-                    : "bg-[#EFE5D4]/80 dark:bg-[#2C2722] text-[#6B5F4E] dark:text-[#C9BCA8]"
+                    ? "bg-[#111111] text-[#FFFFFF] dark:bg-[#FFFFFF] dark:text-[#111111]"
+                    : "bg-[#F2F2F2]/80 dark:bg-[#2C2722] text-[#666666] dark:text-[#A3A3A3]"
                 }`}
               >
                 <AreaIcon area={a} className="w-4 h-4" />
@@ -280,8 +280,8 @@ export function TaskDetailSheet({
             aria-label="Hoy"
             className={`h-10 rounded-xl flex items-center justify-center cursor-pointer ${
               task.scheduledDate === todayKey
-                ? "bg-[#D16D3A] text-[#FFFDF9]"
-                : "bg-[#EFE5D4]/80 dark:bg-[#2C2722] text-[#6B5F4E] dark:text-[#C9BCA8]"
+                ? "bg-[#F97316] text-[#FFFFFF]"
+                : "bg-[#F2F2F2]/80 dark:bg-[#2C2722] text-[#666666] dark:text-[#A3A3A3]"
             }`}
           >
             <Sun className="w-4 h-4" />
@@ -293,8 +293,8 @@ export function TaskDetailSheet({
             aria-label="+1d"
             className={`h-10 rounded-xl text-xs font-mono font-semibold flex items-center justify-center gap-0.5 cursor-pointer ${
               task.scheduledDate === tomorrowKey
-                ? "bg-[#D16D3A] text-[#FFFDF9]"
-                : "bg-[#EFE5D4]/80 dark:bg-[#2C2722] text-[#6B5F4E] dark:text-[#C9BCA8]"
+                ? "bg-[#F97316] text-[#FFFFFF]"
+                : "bg-[#F2F2F2]/80 dark:bg-[#2C2722] text-[#666666] dark:text-[#A3A3A3]"
             }`}
           >
             <ArrowRight className="w-3.5 h-3.5" />
@@ -307,8 +307,8 @@ export function TaskDetailSheet({
             aria-label="Bandeja"
             className={`h-10 rounded-xl flex items-center justify-center cursor-pointer ${
               task.scheduledDate === null
-                ? "bg-[#D16D3A] text-[#FFFDF9]"
-                : "bg-[#EFE5D4]/80 dark:bg-[#2C2722] text-[#6B5F4E] dark:text-[#C9BCA8]"
+                ? "bg-[#F97316] text-[#FFFFFF]"
+                : "bg-[#F2F2F2]/80 dark:bg-[#2C2722] text-[#666666] dark:text-[#A3A3A3]"
             }`}
           >
             <Inbox className="w-4 h-4" />
@@ -335,8 +335,8 @@ export function TaskDetailSheet({
               task.scheduledDate &&
               task.scheduledDate !== todayKey &&
               task.scheduledDate !== tomorrowKey
-                ? "bg-[#D16D3A] text-[#FFFDF9]"
-                : "bg-[#EFE5D4]/80 dark:bg-[#2C2722] text-[#6B5F4E] dark:text-[#C9BCA8]"
+                ? "bg-[#F97316] text-[#FFFFFF]"
+                : "bg-[#F2F2F2]/80 dark:bg-[#2C2722] text-[#666666] dark:text-[#A3A3A3]"
             }`}
           >
             <Calendar className="w-3.5 h-3.5 shrink-0" />
@@ -361,9 +361,9 @@ export function TaskDetailSheet({
         </div>
 
         {/* Icon-Only Parameter Grid: Duration, Routine, Time */}
-        <div className="mt-3 p-3.5 rounded-2xl bg-[#FFFDF9] dark:bg-[#282420] border border-[#E8DCC8] dark:border-[#38322C] space-y-2.5">
+        <div className="mt-3 p-3.5 rounded-2xl bg-[#FFFFFF] dark:bg-[#1B1B1B] border border-[#E8E8E8] dark:border-[#262626] space-y-2.5">
           <div className="flex items-center justify-between gap-2">
-            <Timer className="w-4 h-4 text-[#8C7D67] shrink-0" />
+            <Timer className="w-4 h-4 text-[#7A7A7A] shrink-0" />
             <div className="flex flex-wrap items-center justify-end gap-1">
               {DURATION_PRESETS.map((min) => (
                 <button
@@ -372,8 +372,8 @@ export function TaskDetailSheet({
                   onClick={() => onUpdate(task.id, { durationMin: min })}
                   className={`h-7 px-2 rounded-lg text-xs font-mono font-medium cursor-pointer ${
                     task.durationMin === min
-                      ? "bg-[#88583B] text-[#FFFDF9]"
-                      : "bg-[#EFE5D4]/70 dark:bg-[#332E28] text-[#6B5F4E] dark:text-[#C9BCA8]"
+                      ? "bg-[#111111] text-[#FFFFFF]"
+                      : "bg-[#F2F2F2]/70 dark:bg-[#262626] text-[#666666] dark:text-[#A3A3A3]"
                   }`}
                 >
                   {formatMinutesCompact(min)}
@@ -383,7 +383,7 @@ export function TaskDetailSheet({
           </div>
 
           <div className="flex items-center justify-between gap-2">
-            <Repeat className="w-4 h-4 text-[#8C7D67] shrink-0" />
+            <Repeat className="w-4 h-4 text-[#7A7A7A] shrink-0" />
             <div className="flex items-center gap-1.5">
               {(["none", "daily", "weekdays", "weekly"] as RecurrenceRule[]).map(
                 (rule) => (
@@ -393,8 +393,8 @@ export function TaskDetailSheet({
                     onClick={() => onUpdate(task.id, { recurrence: rule })}
                     className={`h-7 px-2.5 rounded-lg text-xs font-mono font-semibold cursor-pointer ${
                       task.recurrence === rule
-                        ? "bg-[#D16D3A] text-[#FFFDF9]"
-                        : "bg-[#EFE5D4]/70 dark:bg-[#332E28] text-[#6B5F4E] dark:text-[#C9BCA8]"
+                        ? "bg-[#F97316] text-[#FFFFFF]"
+                        : "bg-[#F2F2F2]/70 dark:bg-[#262626] text-[#666666] dark:text-[#A3A3A3]"
                     }`}
                   >
                     {RECURRENCE_SHORT[rule]}
@@ -406,15 +406,15 @@ export function TaskDetailSheet({
 
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <Clock className="w-4 h-4 text-[#8C7D67] shrink-0" />
+              <Clock className="w-4 h-4 text-[#7A7A7A] shrink-0" />
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => setTimePickerOpen((v) => !v)}
                   className={`h-8 px-3 rounded-lg text-xs font-mono font-semibold cursor-pointer transition-all ${
                     timePickerOpen
-                      ? "bg-[#D16D3A] text-[#FFFDF9]"
-                      : "bg-[#FAF3E6] dark:bg-[#1E1C19] border border-[#DFD2BC] dark:border-[#3E3830] text-[#1E1E1C] dark:text-[#F5EDE0]"
+                      ? "bg-[#F97316] text-[#FFFFFF]"
+                      : "bg-[#F5F5F5] dark:bg-[#141414] border border-[#E5E5E5] dark:border-[#262626] text-[#111111] dark:text-[#F5EDE0]"
                   }`}
                 >
                   {task.time ?? "--:--"}
@@ -424,7 +424,7 @@ export function TaskDetailSheet({
                     type="button"
                     onClick={() => onUpdate(task.id, { time: null })}
                     aria-label="Limpiar hora"
-                    className="w-7 h-7 rounded-lg bg-[#EFE5D4]/70 dark:bg-[#332E28] text-[#8C7D67] flex items-center justify-center cursor-pointer"
+                    className="w-7 h-7 rounded-lg bg-[#F2F2F2]/70 dark:bg-[#262626] text-[#7A7A7A] flex items-center justify-center cursor-pointer"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -451,7 +451,7 @@ export function TaskDetailSheet({
                 onStartFocus(task);
               }}
               aria-label="Play"
-              className="w-full h-12 rounded-2xl bg-[#D16D3A] hover:bg-[#B85B2C] text-[#FFFDF9] font-mono font-semibold text-sm inline-flex items-center justify-center gap-2 shadow-sm cursor-pointer active:scale-[0.98] transition-all"
+              className="w-full h-12 rounded-2xl bg-[#F97316] hover:bg-[#EA580C] text-[#FFFFFF] font-mono font-semibold text-sm inline-flex items-center justify-center gap-2 shadow-sm cursor-pointer active:scale-[0.98] transition-all"
             >
               <Play className="w-4 h-4 fill-current" />
               <span>{formatMinutesCompact(task.durationMin)}</span>
@@ -461,7 +461,7 @@ export function TaskDetailSheet({
               type="button"
               onClick={onClose}
               aria-label="Listo"
-              className="w-full h-12 rounded-2xl bg-[#1E1E1C] dark:bg-[#FCF3E3] text-[#FCF3E3] dark:text-[#1E1E1C] flex items-center justify-center cursor-pointer"
+              className="w-full h-12 rounded-2xl bg-[#111111] dark:bg-[#FFFFFF] text-[#FFFFFF] dark:text-[#111111] flex items-center justify-center cursor-pointer"
             >
               <Check className="w-5 h-5" />
             </button>

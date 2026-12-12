@@ -168,8 +168,8 @@ function VerticalWheelColumn({
             style={{ height: ITEM_HEIGHT }}
             className={`w-full snap-center flex items-center justify-center font-mono tabular-nums transition-all cursor-pointer ${
               isSelected
-                ? "text-base font-bold text-[#171615] dark:text-[#FFFBF4] scale-105"
-                : "text-xs font-medium text-[#7A6B57]/55 dark:text-[#B8AA96]/45 hover:text-[#4A3E31] dark:hover:text-[#E5D8C5]"
+                ? "text-base font-bold text-[#111111] dark:text-white scale-105"
+                : "text-xs font-medium text-[#7A7A7A]/55 dark:text-[#8E8E93]/45 hover:text-[#111111] dark:hover:text-white"
             }`}
           >
             {prefix}
@@ -212,11 +212,11 @@ export function CompactTimePickerPanel({
   };
 
   return (
-    <div className="rounded-2xl bg-[#FFFDF9] dark:bg-[#2F2822] border border-[#E5D8C3] dark:border-[#4A3F35] p-2.5 space-y-2 shadow-soft animate-fade-in">
+    <div className="rounded-2xl bg-white dark:bg-[#1B1B1B] border border-[#EAEAEA] dark:border-[#2A2A2A] p-2.5 space-y-2 shadow-sm animate-fade-in">
       {/* Compact Header: live HH:mm + clear + confirm */}
       <div className="flex items-center justify-between gap-2 px-1">
-        <span className="font-mono text-sm font-bold text-[#D16D3A] tabular-nums">
-          {hasValue ? `${selectedHour}:${selectedMinute}` : `${selectedHour}:${selectedMinute}`}
+        <span className="font-mono text-sm font-bold text-[#F97316] tabular-nums">
+          {`${selectedHour}:${selectedMinute}`}
         </span>
 
         <div className="flex items-center gap-1">
@@ -228,7 +228,7 @@ export function CompactTimePickerPanel({
                 onClose();
               }}
               aria-label="Quitar hora"
-              className="w-7 h-7 rounded-lg bg-[#EFE5D4]/80 dark:bg-[#3F362E] text-[#7A6B57] hover:text-[#B84A2C] flex items-center justify-center cursor-pointer"
+              className="w-7 h-7 rounded-lg bg-[#F5F5F5] dark:bg-[#262626] text-[#737373] hover:text-[#DC2626] flex items-center justify-center cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -237,7 +237,7 @@ export function CompactTimePickerPanel({
             type="button"
             onClick={handleConfirm}
             aria-label="Listo"
-            className="h-7 px-2.5 rounded-lg bg-[#D16D3A] text-[#FFFDF9] flex items-center justify-center cursor-pointer active:scale-95 transition-transform"
+            className="h-7 px-2.5 rounded-lg bg-[#F97316] hover:bg-[#EA580C] text-white flex items-center justify-center cursor-pointer active:scale-95 transition-transform"
           >
             <Check className="w-3.5 h-3.5 stroke-[2.6]" />
           </button>
@@ -245,22 +245,22 @@ export function CompactTimePickerPanel({
       </div>
 
       {/* Compact Dual Vertical Slide Wheel (Hours : 15-Min Steps) */}
-      <div className="relative rounded-xl bg-[#FAF3E6] dark:bg-[#241E19] border border-[#EDE2CF] dark:border-[#3D352D] overflow-hidden flex items-center justify-center gap-2 px-3">
+      <div className="relative rounded-xl bg-[#F5F5F5] dark:bg-[#121212] border border-[#EAEAEA] dark:border-[#262626] overflow-hidden flex items-center justify-center gap-2 px-3">
         {/* Center selection highlight bar */}
         <div
           aria-hidden="true"
           style={{ height: ITEM_HEIGHT }}
-          className="pointer-events-none absolute inset-x-2 top-1/2 -translate-y-1/2 rounded-lg bg-[#FFFDF9] dark:bg-[#352E28] border border-[#D16D3A]/35 shadow-2xs z-0"
+          className="pointer-events-none absolute inset-x-2 top-1/2 -translate-y-1/2 rounded-lg bg-white dark:bg-[#222222] border border-[#F97316]/45 shadow-2xs z-0"
         />
 
         {/* Top & bottom depth fades */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-8 bg-gradient-to-b from-[#FAF3E6] dark:from-[#241E19] to-transparent z-20"
+          className="pointer-events-none absolute inset-x-0 top-0 h-8 bg-gradient-to-b from-[#F5F5F5] dark:from-[#121212] to-transparent z-20"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-[#FAF3E6] dark:from-[#241E19] to-transparent z-20"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-[#F5F5F5] dark:from-[#121212] to-transparent z-20"
         />
 
         <VerticalWheelColumn
@@ -272,7 +272,7 @@ export function CompactTimePickerPanel({
 
         <span
           aria-hidden="true"
-          className="relative z-10 font-mono text-base font-bold text-[#D16D3A] pb-0.5 select-none"
+          className="relative z-10 font-mono text-base font-bold text-[#F97316] pb-0.5 select-none"
         >
           :
         </span>

@@ -84,7 +84,7 @@ export function DualTaskAddBar({
           onClick={onManualAdd}
           aria-label="Nueva tarea manual"
           title="Escribir tarea"
-          className="flex-1 h-12 rounded-2xl bg-[#FFFDF9]/95 dark:bg-[#2F2822]/95 hover:bg-[#FFFDF9] dark:hover:bg-[#383029] border border-[#F2E7D6] dark:border-[#4A3F35] hover:border-[#D16D3A]/60 text-[#D16D3A] shadow-[0_8px_20px_-6px_rgba(22,10,2,0.32)] flex items-center justify-center cursor-pointer active:scale-[0.97] transition-all"
+          className="flex-1 h-12 rounded-2xl bg-[#FFFFFF]/95 dark:bg-[#1B1B1B]/95 hover:bg-[#FFFFFF] dark:hover:bg-[#383029] border border-[#EAEAEA] dark:border-[#2A2A2A] hover:border-[#F97316]/60 text-[#F97316] shadow-[0_8px_20px_-6px_rgba(22,10,2,0.32)] flex items-center justify-center cursor-pointer active:scale-[0.97] transition-all"
         >
           <NotepadPencilIcon className="w-[22px] h-[22px]" />
         </button>
@@ -106,12 +106,12 @@ export function DualTaskAddBar({
           title={isRecording ? "Detener grabación" : "Dictar por voz"}
           className={`flex-1 h-12 rounded-2xl shadow-[0_8px_20px_-6px_rgba(22,10,2,0.36)] flex items-center justify-center gap-2 cursor-pointer active:scale-[0.97] transition-all disabled:cursor-wait ${
             isRecording && subtasksMode && silenceReady
-              ? "bg-[#2F7D57] text-[#FFFDF9] ring-2 ring-[#86EFAC]/85"
+              ? "bg-[#2F7D57] text-[#FFFFFF] ring-2 ring-[#86EFAC]/85"
               : isRecording
-              ? "bg-[#C23B2B] text-[#FFFDF9] ring-2 ring-[#FCA5A5]/75"
+              ? "bg-[#C23B2B] text-[#FFFFFF] ring-2 ring-[#FCA5A5]/75"
               : isTranscribing
-              ? "bg-[#88583B] text-[#FFFDF9]"
-              : "bg-[#D16D3A] hover:bg-[#B85B2C] text-[#FFFDF9]"
+              ? "bg-[#111111] text-[#FFFFFF]"
+              : "bg-[#F97316] hover:bg-[#EA580C] text-[#FFFFFF]"
           }`}
         >
           {isRecording ? (
@@ -138,9 +138,9 @@ export function DualTaskAddBar({
           <button
             type="button"
             onClick={enableSubtasksMode}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#1E1E1C]/88 hover:bg-[#2F2822] text-[#FCF3E3] border border-white/15 text-[11px] font-mono font-semibold shadow-sm cursor-pointer active:scale-95 transition-all"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#111111]/88 hover:bg-[#1B1B1B] text-[#FFFFFF] border border-white/15 text-[11px] font-mono font-semibold shadow-sm cursor-pointer active:scale-95 transition-all"
           >
-            <Layers className="w-3.5 h-3.5 text-[#D16D3A]" />
+            <Layers className="w-3.5 h-3.5 text-[#F97316]" />
             <span>+ Subtareas</span>
           </button>
         </div>
@@ -154,7 +154,7 @@ export function DualTaskAddBar({
           className={`rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-xs font-mono transition-all duration-200 border shadow-sm animate-fade-in ${
             silenceReady
               ? "bg-[#1F5138]/95 border-[#6EE7B7]/60 text-[#ECFDF5]"
-              : "bg-[#1E1E1C]/90 border-white/12 text-[#FCF3E3]"
+              : "bg-[#111111]/90 border-white/12 text-[#FFFFFF]"
           }`}
         >
           <div className="flex items-center gap-2 min-w-0">
@@ -173,7 +173,7 @@ export function DualTaskAddBar({
                   className={`w-2 h-2 rounded-full shrink-0 ${
                     isSpeaking
                       ? "bg-[#EF4444] animate-ping"
-                      : "bg-[#C9BCA8]/70"
+                      : "bg-[#A3A3A3]/70"
                   }`}
                 />
                 <span className="truncate opacity-90">
@@ -188,7 +188,7 @@ export function DualTaskAddBar({
               className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
                 silenceReady
                   ? "bg-[#34D399]/25 text-[#A7F3D0]"
-                  : "bg-white/10 text-[#FCF3E3]"
+                  : "bg-white/10 text-[#FFFFFF]"
               }`}
             >
               {pauseCount} {pauseCount === 1 ? "pausa" : "pausas"}

@@ -157,11 +157,11 @@ export function VoicePreviewCard({
   const validCount = drafts.filter((d) => d.title.trim().length > 0).length;
 
   return (
-    <div className="rounded-[24px] bg-[#FFFDF9] dark:bg-[#2F2822] border border-[#F2E7D6] dark:border-[#4A3F35] shadow-[0_12px_28px_-6px_rgba(22,10,2,0.38)] p-3 space-y-2.5 animate-slide-up">
+    <div className="rounded-[24px] bg-[#FFFFFF] dark:bg-[#1B1B1B] border border-[#EAEAEA] dark:border-[#2A2A2A] shadow-[0_12px_28px_-6px_rgba(22,10,2,0.38)] p-3 space-y-2.5 animate-slide-up">
       {/* Compact Top HUD Row */}
       <div className="flex items-center justify-between px-1">
-        <span className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold text-[#88583B] dark:text-[#E59E73]">
-          <Sparkles className="w-3.5 h-3.5 text-[#D16D3A]" />
+        <span className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold text-[#111111] dark:text-[#FB923C]">
+          <Sparkles className="w-3.5 h-3.5 text-[#F97316]" />
           <span>{drafts.length}</span>
         </span>
 
@@ -171,7 +171,7 @@ export function VoicePreviewCard({
             onClick={addEmptyDraft}
             aria-label="Añadir otra tarea"
             title="+"
-            className="w-7 h-7 rounded-full bg-[#EFE5D4]/80 hover:bg-[#E4D5BC] dark:bg-[#3F362E] text-[#5C4E3C] dark:text-[#E5D8C6] flex items-center justify-center cursor-pointer active:scale-90 transition-all"
+            className="w-7 h-7 rounded-full bg-[#F2F2F2]/80 hover:bg-[#E4D5BC] dark:bg-[#262626] text-[#525252] dark:text-[#E5E5E5] flex items-center justify-center cursor-pointer active:scale-90 transition-all"
           >
             <Plus className="w-3.5 h-3.5" />
           </button>
@@ -179,7 +179,7 @@ export function VoicePreviewCard({
             type="button"
             onClick={onCancel}
             aria-label="Cancelar"
-            className="w-7 h-7 rounded-full hover:bg-[#EFE5D4] dark:hover:bg-[#3F362E] text-[#7A6B57] flex items-center justify-center cursor-pointer"
+            className="w-7 h-7 rounded-full hover:bg-[#F2F2F2] dark:hover:bg-[#262626] text-[#737373] flex items-center justify-center cursor-pointer"
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -197,7 +197,7 @@ export function VoicePreviewCard({
           return (
             <div
               key={idx}
-              className="rounded-2xl bg-[#FAF3E6] dark:bg-[#241E19] border border-[#EAE0CE] dark:border-[#3A322B] p-2.5 space-y-2"
+              className="rounded-2xl bg-[#F5F5F5] dark:bg-[#141414] border border-[#E8E8E8] dark:border-[#262626] p-2.5 space-y-2"
             >
               {/* Row 1: Area Pill + Editable Title + Expand & Remove */}
               <div className="flex items-center gap-2">
@@ -221,7 +221,7 @@ export function VoicePreviewCard({
                   value={draft.title}
                   onChange={(e) => updateDraft(idx, { title: e.target.value })}
                   placeholder="..."
-                  className="flex-1 min-w-0 bg-transparent text-sm font-medium text-[#171615] dark:text-[#FFFBF4] placeholder:text-[#A39580] outline-none border-b border-transparent focus:border-[#D16D3A]"
+                  className="flex-1 min-w-0 bg-transparent text-sm font-medium text-[#111111] dark:text-[#FFFFFF] placeholder:text-[#A39580] outline-none border-b border-transparent focus:border-[#F97316]"
                 />
 
                 <button
@@ -233,8 +233,8 @@ export function VoicePreviewCard({
                   title="Editar"
                   className={`w-7 h-7 rounded-xl flex items-center justify-center shrink-0 cursor-pointer transition-colors ${
                     isExpanded
-                      ? "bg-[#1E1E1C] text-[#FCF3E3] dark:bg-[#FCF3E3] dark:text-[#1E1E1C]"
-                      : "bg-[#EFE5D4]/80 dark:bg-[#322B25] text-[#6E614F] dark:text-[#C5B8A5]"
+                      ? "bg-[#111111] text-[#FFFFFF] dark:bg-[#FFFFFF] dark:text-[#111111]"
+                      : "bg-[#F2F2F2]/80 dark:bg-[#322B25] text-[#6E614F] dark:text-[#A3A3A3]"
                   }`}
                 >
                   <SlidersHorizontal className="w-3.5 h-3.5" />
@@ -245,7 +245,7 @@ export function VoicePreviewCard({
                     type="button"
                     onClick={() => removeDraft(idx)}
                     aria-label="Quitar"
-                    className="w-6 h-6 rounded-full text-[#8C7D67] hover:text-[#B84A2C] flex items-center justify-center shrink-0 cursor-pointer"
+                    className="w-6 h-6 rounded-full text-[#7A7A7A] hover:text-[#B84A2C] flex items-center justify-center shrink-0 cursor-pointer"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -259,14 +259,14 @@ export function VoicePreviewCard({
                   type="button"
                   onClick={() => openDatePicker(idx)}
                   title="Fecha"
-                  className="relative h-7 inline-flex items-center gap-1 px-2.5 rounded-lg bg-[#FFFDF9] dark:bg-[#2F2822] border border-[#E5D8C3] dark:border-[#42382F] text-[#171615] dark:text-[#FFFBF4] font-semibold cursor-pointer active:scale-95 transition-transform"
+                  className="relative h-7 inline-flex items-center gap-1 px-2.5 rounded-lg bg-[#FFFFFF] dark:bg-[#1B1B1B] border border-[#E5E5E5] dark:border-[#2A2A2A] text-[#111111] dark:text-[#FFFFFF] font-semibold cursor-pointer active:scale-95 transition-transform"
                 >
                   {dateBadge.kind === "today" ? (
-                    <Sun className="w-3 h-3 text-[#D16D3A]" />
+                    <Sun className="w-3 h-3 text-[#F97316]" />
                   ) : dateBadge.kind === "inbox" ? (
-                    <Inbox className="w-3 h-3 text-[#8C7D67]" />
+                    <Inbox className="w-3 h-3 text-[#7A7A7A]" />
                   ) : (
-                    <Calendar className="w-3 h-3 text-[#D16D3A]" />
+                    <Calendar className="w-3 h-3 text-[#F97316]" />
                   )}
                   {dateBadge.label ? <span>{dateBadge.label}</span> : null}
                   <input
@@ -289,10 +289,10 @@ export function VoicePreviewCard({
                 <div
                   className={`h-7 inline-flex items-center rounded-lg border transition-colors ${
                     timePickerIndex === idx
-                      ? "bg-[#D16D3A] border-[#D16D3A] text-[#FFFDF9] font-semibold"
+                      ? "bg-[#F97316] border-[#F97316] text-[#FFFFFF] font-semibold"
                       : draft.time
-                      ? "bg-[#FFFDF9] dark:bg-[#2F2822] border-[#E5D8C3] dark:border-[#42382F] text-[#171615] dark:text-[#FFFBF4] font-semibold"
-                      : "bg-[#FFFDF9]/65 dark:bg-[#2A241F]/70 border-dashed border-[#CDBEA7] dark:border-[#4A3F35] text-[#8C7D67]"
+                      ? "bg-[#FFFFFF] dark:bg-[#1B1B1B] border-[#E5E5E5] dark:border-[#2A2A2A] text-[#111111] dark:text-[#FFFFFF] font-semibold"
+                      : "bg-[#FFFFFF]/65 dark:bg-[#2A241F]/70 border-dashed border-[#D4D4D4] dark:border-[#2A2A2A] text-[#7A7A7A]"
                   }`}
                 >
                   <button
@@ -306,9 +306,9 @@ export function VoicePreviewCard({
                     <Clock
                       className={`w-3 h-3 ${
                         timePickerIndex === idx
-                          ? "text-[#FFFDF9]"
+                          ? "text-[#FFFFFF]"
                           : draft.time
-                          ? "text-[#D16D3A]"
+                          ? "text-[#F97316]"
                           : "opacity-75"
                       }`}
                     />
@@ -324,8 +324,8 @@ export function VoicePreviewCard({
                       aria-label="Quitar hora"
                       className={`pr-1.5 cursor-pointer ${
                         timePickerIndex === idx
-                          ? "text-[#FFFDF9]/85 hover:text-[#FFFDF9]"
-                          : "text-[#8C7D67] hover:text-[#B84A2C]"
+                          ? "text-[#FFFFFF]/85 hover:text-[#FFFFFF]"
+                          : "text-[#7A7A7A] hover:text-[#B84A2C]"
                       }`}
                     >
                       <X className="w-3 h-3" />
@@ -338,7 +338,7 @@ export function VoicePreviewCard({
                   type="button"
                   onClick={() => cycleDuration(idx)}
                   title="Duración"
-                  className="h-7 px-2 rounded-lg bg-[#FFFDF9] dark:bg-[#2F2822] border border-[#E5D8C3] dark:border-[#42382F] text-[#5C4E3C] dark:text-[#D5C8B5] font-medium cursor-pointer active:scale-95 transition-transform"
+                  className="h-7 px-2 rounded-lg bg-[#FFFFFF] dark:bg-[#1B1B1B] border border-[#E5E5E5] dark:border-[#2A2A2A] text-[#525252] dark:text-[#D4D4D4] font-medium cursor-pointer active:scale-95 transition-transform"
                 >
                   {formatMinutesCompact(draft.durationMin)}
                 </button>
@@ -351,8 +351,8 @@ export function VoicePreviewCard({
                   title="Rutina"
                   className={`h-7 px-2 rounded-lg border inline-flex items-center gap-1 cursor-pointer active:scale-95 transition-transform ${
                     recurrence !== "none"
-                      ? "bg-[#D16D3A]/15 border-[#D16D3A]/40 text-[#B85728] dark:text-[#EB9E73] font-semibold"
-                      : "bg-[#FFFDF9]/75 dark:bg-[#2F2822] border-dashed border-[#CDBEA7] dark:border-[#4A3F35] text-[#8C7D67]"
+                      ? "bg-[#F97316]/15 border-[#F97316]/40 text-[#EA580C] dark:text-[#FB923C] font-semibold"
+                      : "bg-[#FFFFFF]/75 dark:bg-[#1B1B1B] border-dashed border-[#D4D4D4] dark:border-[#2A2A2A] text-[#7A7A7A]"
                   }`}
                 >
                   <Repeat className="w-2.5 h-2.5" />
@@ -370,8 +370,8 @@ export function VoicePreviewCard({
                   title="Añadir subtarea"
                   className={`h-7 px-2 rounded-lg border inline-flex items-center gap-1 cursor-pointer active:scale-95 transition-transform ${
                     (draft.subtasks?.length ?? 0) > 0
-                      ? "bg-[#D16D3A]/15 border-[#D16D3A]/40 text-[#B85728] dark:text-[#EB9E73] font-semibold"
-                      : "bg-[#FFFDF9]/75 dark:bg-[#2F2822] border-dashed border-[#CDBEA7] dark:border-[#4A3F35] text-[#8C7D67]"
+                      ? "bg-[#F97316]/15 border-[#F97316]/40 text-[#EA580C] dark:text-[#FB923C] font-semibold"
+                      : "bg-[#FFFFFF]/75 dark:bg-[#1B1B1B] border-dashed border-[#D4D4D4] dark:border-[#2A2A2A] text-[#7A7A7A]"
                   }`}
                 >
                   <Layers className="w-2.5 h-2.5" />
@@ -385,11 +385,11 @@ export function VoicePreviewCard({
 
               {/* Editable Subtasks List (auto-shown when voice detected subtasks or user added one) */}
               {draft.subtasks && draft.subtasks.length > 0 ? (
-                <div className="pl-2 border-l-2 border-[#D16D3A]/45 space-y-1.5 pt-0.5">
+                <div className="pl-2 border-l-2 border-[#F97316]/45 space-y-1.5 pt-0.5">
                   {draft.subtasks.map((sub, subIdx) => (
                     <div
                       key={subIdx}
-                      className="flex items-center gap-1.5 rounded-lg bg-[#FFFDF9]/90 dark:bg-[#2F2822] border border-[#E6DAC7] dark:border-[#42382F] px-2 py-1"
+                      className="flex items-center gap-1.5 rounded-lg bg-[#FFFFFF]/90 dark:bg-[#1B1B1B] border border-[#E8E8E8] dark:border-[#2A2A2A] px-2 py-1"
                     >
                       <span className="w-3 h-3 rounded-full border border-[#C9B79D] dark:border-[#5D5246] shrink-0" />
                       <input
@@ -402,7 +402,7 @@ export function VoicePreviewCard({
                         }}
                         placeholder="Subtarea..."
                         aria-label={`Subtarea ${subIdx + 1}`}
-                        className="flex-1 min-w-0 bg-transparent text-xs font-medium text-[#171615] dark:text-[#FFFBF4] placeholder:text-[#9A8B76] outline-none"
+                        className="flex-1 min-w-0 bg-transparent text-xs font-medium text-[#111111] dark:text-[#FFFFFF] placeholder:text-[#8A8A8A] outline-none"
                       />
                       <button
                         type="button"
@@ -413,7 +413,7 @@ export function VoicePreviewCard({
                           updateDraft(idx, { subtasks: nextSubs });
                         }}
                         aria-label="Quitar subtarea"
-                        className="w-5 h-5 rounded-md text-[#8C7D67] hover:text-[#B84A2C] flex items-center justify-center shrink-0 cursor-pointer"
+                        className="w-5 h-5 rounded-md text-[#7A7A7A] hover:text-[#B84A2C] flex items-center justify-center shrink-0 cursor-pointer"
                       >
                         <X className="w-3 h-3" />
                       </button>
@@ -426,7 +426,7 @@ export function VoicePreviewCard({
                         subtasks: [...(draft.subtasks ?? []), ""],
                       })
                     }
-                    className="inline-flex items-center gap-1 text-[11px] font-mono text-[#8C7D67] hover:text-[#D16D3A] px-1 cursor-pointer"
+                    className="inline-flex items-center gap-1 text-[11px] font-mono text-[#7A7A7A] hover:text-[#F97316] px-1 cursor-pointer"
                   >
                     <Plus className="w-3 h-3" />
                     <span>Subtarea</span>
@@ -445,7 +445,7 @@ export function VoicePreviewCard({
 
               {/* Expandable Quick-Edit Tray (1-tap Category Hotbar, Date Shortcuts, Duration & Notes) */}
               {isExpanded ? (
-                <div className="pt-2 mt-1 border-t border-[#E6DAC7] dark:border-[#3A322B] space-y-2 animate-fade-in">
+                <div className="pt-2 mt-1 border-t border-[#E8E8E8] dark:border-[#262626] space-y-2 animate-fade-in">
                   {/* 5-Icon Category Hotbar */}
                   <div className="grid grid-cols-5 gap-1">
                     {LIFE_AREAS.map((a) => {
@@ -459,8 +459,8 @@ export function VoicePreviewCard({
                           title={AREA_META[a].label}
                           className={`h-8 rounded-xl flex items-center justify-center cursor-pointer active:scale-95 transition-all ${
                             active
-                              ? "bg-[#1E1E1C] text-[#FCF3E3] dark:bg-[#FCF3E3] dark:text-[#1E1E1C]"
-                              : "bg-[#FFFDF9] dark:bg-[#2F2822] text-[#6E614F] dark:text-[#C5B8A5] border border-[#E8DCC8] dark:border-[#3F362E]"
+                              ? "bg-[#111111] text-[#FFFFFF] dark:bg-[#FFFFFF] dark:text-[#111111]"
+                              : "bg-[#FFFFFF] dark:bg-[#1B1B1B] text-[#6E614F] dark:text-[#A3A3A3] border border-[#E8E8E8] dark:border-[#262626]"
                           }`}
                         >
                           <AreaIcon area={a} className="w-3.5 h-3.5" />
@@ -478,8 +478,8 @@ export function VoicePreviewCard({
                       }
                       className={`h-8 rounded-xl inline-flex items-center justify-center gap-1 cursor-pointer ${
                         draft.scheduledDate === todayKey
-                          ? "bg-[#D16D3A] text-[#FFFDF9]"
-                          : "bg-[#FFFDF9] dark:bg-[#2F2822] text-[#5C4E3C] dark:text-[#D5C8B5] border border-[#E8DCC8] dark:border-[#3F362E]"
+                          ? "bg-[#F97316] text-[#FFFFFF]"
+                          : "bg-[#FFFFFF] dark:bg-[#1B1B1B] text-[#525252] dark:text-[#D4D4D4] border border-[#E8E8E8] dark:border-[#262626]"
                       }`}
                     >
                       <Sun className="w-3.5 h-3.5" />
@@ -491,8 +491,8 @@ export function VoicePreviewCard({
                       }
                       className={`h-8 rounded-xl inline-flex items-center justify-center gap-0.5 cursor-pointer ${
                         draft.scheduledDate === tomorrowKey
-                          ? "bg-[#D16D3A] text-[#FFFDF9]"
-                          : "bg-[#FFFDF9] dark:bg-[#2F2822] text-[#5C4E3C] dark:text-[#D5C8B5] border border-[#E8DCC8] dark:border-[#3F362E]"
+                          ? "bg-[#F97316] text-[#FFFFFF]"
+                          : "bg-[#FFFFFF] dark:bg-[#1B1B1B] text-[#525252] dark:text-[#D4D4D4] border border-[#E8E8E8] dark:border-[#262626]"
                       }`}
                     >
                       <ArrowRight className="w-3 h-3" />
@@ -507,8 +507,8 @@ export function VoicePreviewCard({
                       }
                       className={`h-8 rounded-xl inline-flex items-center justify-center gap-0.5 cursor-pointer ${
                         draft.scheduledDate === addDays(todayKey, 3)
-                          ? "bg-[#D16D3A] text-[#FFFDF9]"
-                          : "bg-[#FFFDF9] dark:bg-[#2F2822] text-[#5C4E3C] dark:text-[#D5C8B5] border border-[#E8DCC8] dark:border-[#3F362E]"
+                          ? "bg-[#F97316] text-[#FFFFFF]"
+                          : "bg-[#FFFFFF] dark:bg-[#1B1B1B] text-[#525252] dark:text-[#D4D4D4] border border-[#E8E8E8] dark:border-[#262626]"
                       }`}
                     >
                       <span>+3d</span>
@@ -519,8 +519,8 @@ export function VoicePreviewCard({
                       aria-label="Bandeja"
                       className={`h-8 rounded-xl inline-flex items-center justify-center cursor-pointer ${
                         draft.scheduledDate === null
-                          ? "bg-[#D16D3A] text-[#FFFDF9]"
-                          : "bg-[#FFFDF9] dark:bg-[#2F2822] text-[#5C4E3C] dark:text-[#D5C8B5] border border-[#E8DCC8] dark:border-[#3F362E]"
+                          ? "bg-[#F97316] text-[#FFFFFF]"
+                          : "bg-[#FFFFFF] dark:bg-[#1B1B1B] text-[#525252] dark:text-[#D4D4D4] border border-[#E8E8E8] dark:border-[#262626]"
                       }`}
                     >
                       <Inbox className="w-3.5 h-3.5" />
@@ -536,8 +536,8 @@ export function VoicePreviewCard({
                         onClick={() => updateDraft(idx, { durationMin: min })}
                         className={`h-7 px-2 rounded-lg text-[11px] font-mono font-medium cursor-pointer ${
                           draft.durationMin === min
-                            ? "bg-[#88583B] text-[#FFFDF9]"
-                            : "bg-[#FFFDF9] dark:bg-[#2F2822] text-[#6E614F] dark:text-[#C5B8A5] border border-[#E8DCC8] dark:border-[#3F362E]"
+                            ? "bg-[#111111] text-[#FFFFFF]"
+                            : "bg-[#FFFFFF] dark:bg-[#1B1B1B] text-[#6E614F] dark:text-[#A3A3A3] border border-[#E8E8E8] dark:border-[#262626]"
                         }`}
                       >
                         {formatMinutesCompact(min)}
@@ -554,7 +554,7 @@ export function VoicePreviewCard({
                     }
                     placeholder="..."
                     aria-label="Notas"
-                    className="w-full h-8 px-2.5 rounded-xl bg-[#FFFDF9] dark:bg-[#2F2822] border border-[#E8DCC8] dark:border-[#3F362E] text-xs text-[#5C4E3C] dark:text-[#D5C8B5] placeholder:text-[#A39580] outline-none focus:border-[#D16D3A]"
+                    className="w-full h-8 px-2.5 rounded-xl bg-[#FFFFFF] dark:bg-[#1B1B1B] border border-[#E8E8E8] dark:border-[#262626] text-xs text-[#525252] dark:text-[#D4D4D4] placeholder:text-[#A39580] outline-none focus:border-[#F97316]"
                   />
                 </div>
               ) : null}
@@ -568,7 +568,7 @@ export function VoicePreviewCard({
         type="button"
         onClick={onConfirm}
         disabled={validCount === 0}
-        className="w-full h-10 rounded-xl bg-[#D16D3A] hover:bg-[#B85B2C] disabled:opacity-40 text-[#FFFDF9] font-mono font-bold text-xs inline-flex items-center justify-center gap-1.5 shadow-sm cursor-pointer active:scale-[0.98] transition-all"
+        className="w-full h-10 rounded-xl bg-[#F97316] hover:bg-[#EA580C] disabled:opacity-40 text-[#FFFFFF] font-mono font-bold text-xs inline-flex items-center justify-center gap-1.5 shadow-sm cursor-pointer active:scale-[0.98] transition-all"
       >
         <Check className="w-4 h-4 stroke-[2.6]" />
         {validCount > 1 ? <span>{validCount}</span> : null}
