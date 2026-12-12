@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Moon, Smartphone, Sun } from "lucide-react";
+import { Cloud, CloudOff, Moon, Smartphone, Sun } from "lucide-react";
 import {
   AppSettings,
   AppTab,
@@ -29,6 +29,14 @@ import {
 import { parseQuickTaskInput } from "../lib/smartParser";
 import { splitTranscribedTasks } from "../lib/voiceSplit";
 import { playCompleteChime, playFocusDoneChime } from "../lib/sound";
+import {
+  CloudSyncState,
+  ensureSupabaseSession,
+  fetchCloudPlannerData,
+  syncTasksDiffToCloud,
+  upsertFocusSessionToCloud,
+  upsertSettingsToCloud,
+} from "../lib/supabaseSync";
 import { KotokoiLogo } from "../components/KotokoiLogo";
 import { AmbientBackdrop } from "../components/AmbientBackdrop";
 import { TodayView, TodayViewMode } from "../components/TodayView";
@@ -65,6 +73,10 @@ export default function KairoPlannerPwa() {
   const [toast, setToast] = useState<UndoToastState | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const lastUndoSnapshotRef = useRef<Task[] | null>(null);
+  const [cloudUserId, setCloudUserId] = useState<string | null>(null);
+  const [cloudState, setCloudState] = useState<CloudSyncState>("connecting");
+  const lastSyncedTasksRef = useRef<Task[]>([]);
+  const cloudReadyRef = useRef<boolean>(false);
 
   const [deferredPrompt, setDeferredPrompt] =
     useState<BeforeInstallPromptEvent | null>(null);
@@ -100,7 +112,56 @@ export default function KairoPlannerPwa() {
     setFocusHistory(stored.focusHistory);
     setSettings(stored.settings);
     setIsDemoData(stored.isDemoData);
+    lastSyncedTasksRef.current = stored.tasks;
     setHydrated(true);
+
+    // Connect to Supabase anonymously in background & reconcile cloud state
+    let cancelled = false;
+    void (async () => {
+      const session = await ensureSupabaseSession();
+      if (cancelled) return;
+      if (!session.userId) {
+        setCloudState(session.state);
+        return;
+      }
+
+      setCloudUserId(session.userId);
+      const snapshot = await fetchCloudPlannerData(session.userId);
+      if (cancelled) return;
+
+      if (!snapshot) {
+        setCloudState("offline");
+        return;
+      }
+
+      if (snapshot.tasks.length > 0) {
+        lastSyncedTasksRef.current = snapshot.tasks;
+        setTasks(snapshot.tasks);
+        setIsDemoData(false);
+      } else if (stored.tasks.length > 0) {
+        const pushed = await syncTasksDiffToCloud(
+          session.userId,
+          [],
+          stored.tasks
+        );
+        if (pushed) {
+          lastSyncedTasksRef.current = stored.tasks;
+        }
+      }
+
+      if (snapshot.focusHistory.length > 0) {
+        setFocusHistory(snapshot.focusHistory);
+      }
+
+      if (snapshot.settings) {
+        setSettings(snapshot.settings);
+      } else {
+        void upsertSettingsToCloud(session.userId, stored.settings);
+      }
+
+      cloudReadyRef.current = true;
+      setCloudState("synced");
+    })();
 
     const isDarkDom = document.documentElement.classList.contains("dark");
     setTheme(isDarkDom ? "dark" : "light");
@@ -129,6 +190,7 @@ export default function KairoPlannerPwa() {
     window.addEventListener("beforeinstallprompt", onBeforeInstall);
 
     return () => {
+      cancelled = true;
       window.removeEventListener("beforeinstallprompt", onBeforeInstall);
     };
   }, []);
@@ -145,6 +207,28 @@ export default function KairoPlannerPwa() {
     };
     savePlannerData(payload);
   }, [hydrated, tasks, focusHistory, settings, isDemoData]);
+
+  // Debounced minimal-diff sync to Supabase whenever tasks change
+  useEffect(() => {
+    if (!hydrated || !cloudUserId || !cloudReadyRef.current) return;
+    const timer = window.setTimeout(() => {
+      const prevSnapshot = lastSyncedTasksRef.current;
+      void syncTasksDiffToCloud(cloudUserId, prevSnapshot, tasks).then((ok) => {
+        if (ok) {
+          lastSyncedTasksRef.current = tasks;
+          setCloudState("synced");
+        } else {
+          setCloudState("offline");
+        }
+      });
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [hydrated, cloudUserId, tasks]);
+
+  useEffect(() => {
+    if (!hydrated || !cloudUserId || !cloudReadyRef.current) return;
+    void upsertSettingsToCloud(cloudUserId, settings);
+  }, [hydrated, cloudUserId, settings]);
 
   const commitTasksWithUndo = useCallback(
     (
@@ -504,8 +588,11 @@ export default function KairoPlannerPwa() {
         completedAt: new Date().toISOString(),
       };
       setFocusHistory((prev) => [record, ...prev]);
+      if (cloudUserId) {
+        void upsertFocusSessionToCloud(cloudUserId, record);
+      }
     },
-    [settings.soundEnabled]
+    [cloudUserId, settings.soundEnabled]
   );
 
   const handleCompleteFromFocus = useCallback(
@@ -521,6 +608,9 @@ export default function KairoPlannerPwa() {
           completedAt: new Date().toISOString(),
         };
         setFocusHistory((prev) => [record, ...prev]);
+        if (cloudUserId) {
+          void upsertFocusSessionToCloud(cloudUserId, record);
+        }
       }
       handleToggleComplete(taskId);
     },
@@ -585,6 +675,32 @@ export default function KairoPlannerPwa() {
         </button>
 
         <div className="relative z-10 flex items-center gap-2">
+          <span
+            title={
+              cloudState === "synced"
+                ? "Sincronizado con Supabase"
+                : cloudState === "anonymous_disabled"
+                ? "Modo local (habilita Anonymous Sign-Ins en Supabase)"
+                : cloudState === "connecting"
+                ? "Conectando con Supabase…"
+                : "Modo local / sin conexión"
+            }
+            aria-label={
+              cloudState === "synced" ? "Nube activa" : "Modo local"
+            }
+            className={`w-9 h-9 rounded-full border flex items-center justify-center transition-colors ${
+              cloudState === "synced"
+                ? "bg-white dark:bg-[#1B1B1B] border-[#EAEAEA] dark:border-[#262626] text-[#16A34A]"
+                : "bg-white dark:bg-[#1B1B1B] border-[#EAEAEA] dark:border-[#262626] text-[#8E8E93]"
+            }`}
+          >
+            {cloudState === "synced" ? (
+              <Cloud className="w-4 h-4" />
+            ) : (
+              <CloudOff className="w-4 h-4" />
+            )}
+          </span>
+
           {deferredPrompt ? (
             <button
               type="button"
