@@ -16,11 +16,13 @@ import {
   VolumeX,
   Image as ImageIcon,
   RotateCcw,
+  Camera,
 } from "lucide-react";
-import { DEFAULT_BANNER_IMAGE } from "../lib/storage";
+import { DEFAULT_AVATAR_IMAGE, DEFAULT_BANNER_IMAGE } from "../lib/storage";
 import { KotokoiLogo } from "./KotokoiLogo";
 import {
   signInWithEmail,
+  signInWithGoogle,
   signOutSupabase,
   signUpWithEmail,
 } from "../lib/supabaseSync";
@@ -30,18 +32,24 @@ export interface AuthModalProps {
   isDark: boolean;
   soundEnabled: boolean;
   bannerImage: string;
+  avatarImage: string;
   userEmail: string | null;
   userName: string;
   onClose: () => void;
   onToggleTheme: () => void;
   onToggleSound: () => void;
   onChangeBannerImage: (next: string) => void;
+  onChangeAvatarImage: (next: string) => void;
   onUpdateUserName: (name: string) => void;
   onSignedIn: (userId: string, email: string | null, name?: string) => void;
   onSignedOut: () => void;
 }
 
-function compressImageFileToDataUrl(file: File): Promise<string> {
+function compressImageFileToDataUrl(
+  file: File,
+  maxWidth = 1080,
+  quality = 0.78
+): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error("read_error"));
@@ -49,7 +57,6 @@ function compressImageFileToDataUrl(file: File): Promise<string> {
       const img = new window.Image();
       img.onerror = () => reject(new Error("image_error"));
       img.onload = () => {
-        const maxWidth = 1080;
         const scale = img.width > maxWidth ? maxWidth / img.width : 1;
         const width = Math.max(1, Math.round(img.width * scale));
         const height = Math.max(1, Math.round(img.height * scale));
@@ -62,7 +69,7 @@ function compressImageFileToDataUrl(file: File): Promise<string> {
           return;
         }
         ctx.drawImage(img, 0, 0, width, height);
-        resolve(canvas.toDataURL("image/jpeg", 0.78));
+        resolve(canvas.toDataURL("image/jpeg", quality));
       };
       img.src = typeof reader.result === "string" ? reader.result : "";
     };
@@ -70,22 +77,48 @@ function compressImageFileToDataUrl(file: File): Promise<string> {
   });
 }
 
+function GoogleIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="w-4 h-4 shrink-0">
+      <path
+        fill="#4285F4"
+        d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47a5.53 5.53 0 0 1-2.4 3.63v3h3.88c2.27-2.09 3.54-5.17 3.54-8.87Z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 24c3.24 0 5.95-1.07 7.94-2.86l-3.88-3c-1.08.72-2.46 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.96H1.27v3.09A12 12 0 0 0 12 24Z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.28 14.33A7.22 7.22 0 0 1 4.9 12c0-.81.14-1.6.38-2.33V6.58H1.27A12 12 0 0 0 0 12c0 1.94.46 3.77 1.27 5.42l4.01-3.09Z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 4.75c1.76 0 3.34.61 4.58 1.8l3.43-3.43C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.27 6.58l4.01 3.09c.95-2.85 3.6-4.92 6.72-4.92Z"
+      />
+    </svg>
+  );
+}
+
 export function AuthModal({
   open,
   isDark,
   soundEnabled,
   bannerImage,
+  avatarImage,
   userEmail,
   userName,
   onClose,
   onToggleTheme,
   onToggleSound,
   onChangeBannerImage,
+  onChangeAvatarImage,
   onUpdateUserName,
   onSignedIn,
   onSignedOut,
 }: AuthModalProps) {
   const bannerInputRef = useRef<HTMLInputElement | null>(null);
+  const avatarInputRef = useRef<HTMLInputElement | null>(null);
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -154,6 +187,23 @@ export function AuthModal({
         }
       }
     } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleGoogleSignIn = async () => {
+    setErrorMsg(null);
+    setInfoMsg(null);
+    setLoading(true);
+    try {
+      const res = await signInWithGoogle();
+      if (res.error) {
+        setErrorMsg(res.error);
+        setLoading(false);
+      }
+      // On success, browser redirects to Google OAuth
+    } catch {
+      setErrorMsg("No se pudo conectar con Google.");
       setLoading(false);
     }
   };
@@ -312,23 +362,64 @@ export function AuthModal({
           /* ================= SIGNED-IN ACCOUNT VIEW ================= */
           <div className="mt-5 space-y-4">
             <div className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-[#FAFAFA] dark:bg-[#141414] border border-[#EAEAEA] dark:border-[#262626]">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/avatar.png"
-                alt={userName}
-                className="w-12 h-12 rounded-xl object-cover shrink-0"
-              />
+              <div className="relative shrink-0">
+                <input
+                  ref={avatarInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = "";
+                    if (!file) return;
+                    void compressImageFileToDataUrl(file, 320, 0.82)
+                      .then((dataUrl) => {
+                        onChangeAvatarImage(dataUrl);
+                        setInfoMsg("Foto de perfil actualizada.");
+                      })
+                      .catch(() => {
+                        setErrorMsg("No se pudo cargar esa foto de perfil.");
+                      });
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => avatarInputRef.current?.click()}
+                  aria-label="Cambiar foto de perfil"
+                  title="Cambiar foto de perfil"
+                  className="relative group w-14 h-14 rounded-xl overflow-hidden cursor-pointer block"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={avatarImage || DEFAULT_AVATAR_IMAGE}
+                    alt={userName}
+                    className="w-full h-full object-cover"
+                  />
+                  <span className="absolute inset-0 bg-black/45 opacity-0 group-hover:opacity-100 flex items-center justify-center text-white transition-opacity">
+                    <Camera className="w-4 h-4" />
+                  </span>
+                </button>
+              </div>
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold text-[#111111] dark:text-white truncate">
-                  {userName}
+                  {userName || "Usuario"}
                 </p>
                 <p className="text-xs text-[#737373] dark:text-[#8E8E93] truncate">
                   {userEmail}
                 </p>
-                <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-[#16A34A]">
-                  <Cloud className="w-3 h-3" />
-                  Sincronizado en la nube
-                </span>
+                <div className="mt-1 flex items-center gap-2">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#16A34A]">
+                    <Cloud className="w-3 h-3" />
+                    Nube activa
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => avatarInputRef.current?.click()}
+                    className="text-[11px] font-semibold text-[#F97316] hover:underline cursor-pointer"
+                  >
+                    Cambiar foto
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -374,7 +465,26 @@ export function AuthModal({
           </div>
         ) : (
           /* ================= SIGN-IN / SIGN-UP VIEW ================= */
-          <div className="mt-5 space-y-4">
+          <div className="mt-5 space-y-3.5">
+            {/* Google OAuth Button */}
+            <button
+              type="button"
+              onClick={() => void handleGoogleSignIn()}
+              disabled={loading}
+              className="w-full h-11 rounded-xl bg-white dark:bg-[#242424] hover:bg-[#F5F5F5] dark:hover:bg-[#2C2C2C] text-[#111111] dark:text-white border border-[#E5E5E5] dark:border-[#333333] text-sm font-semibold inline-flex items-center justify-center gap-2.5 shadow-2xs cursor-pointer active:scale-[0.98] transition-all disabled:opacity-50"
+            >
+              <GoogleIcon />
+              <span>Continuar con Google</span>
+            </button>
+
+            <div className="flex items-center gap-3">
+              <div className="flex-1 h-px bg-[#EAEAEA] dark:bg-[#2A2A2A]" />
+              <span className="text-[11px] font-medium text-[#8E8E93]">
+                o con correo
+              </span>
+              <div className="flex-1 h-px bg-[#EAEAEA] dark:bg-[#2A2A2A]" />
+            </div>
+
             {/* Mode Switcher */}
             <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#F5F5F5] dark:bg-[#141414]">
               <button

@@ -21,6 +21,7 @@ import {
   isPastDate,
 } from "../lib/dates";
 import {
+  DEFAULT_AVATAR_IMAGE,
   DEFAULT_BANNER_IMAGE,
   DEFAULT_SETTINGS,
   THEME_KEY,
@@ -124,7 +125,9 @@ export default function KairoPlannerPwa() {
       uid: string,
       email: string | null,
       fallbackTasks: Task[],
-      fallbackSettings: AppSettings
+      fallbackSettings: AppSettings,
+      oauthFullName?: string | null,
+      oauthAvatarUrl?: string | null
     ) => {
       setCloudUserId(uid);
       setCloudUserEmail(email);
@@ -151,7 +154,19 @@ export default function KairoPlannerPwa() {
       if (snapshot.settings) {
         setSettings(snapshot.settings);
       } else {
-        void upsertSettingsToCloud(uid, fallbackSettings);
+        const seededSettings: AppSettings = {
+          ...fallbackSettings,
+          userName:
+            fallbackSettings.userName ||
+            oauthFullName ||
+            (email ? email.split("@")[0] : "Usuario"),
+          avatarImage:
+            oauthAvatarUrl ||
+            fallbackSettings.avatarImage ||
+            DEFAULT_AVATAR_IMAGE,
+        };
+        setSettings(seededSettings);
+        void upsertSettingsToCloud(uid, seededSettings);
       }
 
       cloudReadyRef.current = true;
@@ -166,7 +181,9 @@ export default function KairoPlannerPwa() {
           currentUser.userId,
           currentUser.email,
           stored.tasks,
-          stored.settings
+          stored.settings,
+          currentUser.fullName,
+          currentUser.avatarUrl
         );
       } else {
         setCloudState("signed_out");
@@ -180,6 +197,15 @@ export default function KairoPlannerPwa() {
         setCloudUserId(null);
         setCloudUserEmail(null);
         setCloudState("signed_out");
+      } else if (!cloudReadyRef.current) {
+        void loadForUser(
+          user.userId,
+          user.email,
+          stored.tasks,
+          stored.settings,
+          user.fullName,
+          user.avatarUrl
+        );
       }
     });
 
@@ -737,6 +763,7 @@ export default function KairoPlannerPwa() {
             tasks={tasks}
             todayKey={todayKey}
             userName={settings.userName}
+            avatarImage={settings.avatarImage ?? DEFAULT_AVATAR_IMAGE}
             categories={userCategories}
             isDemoData={isDemoData}
             showCompleted={settings.showCompleted}
@@ -853,6 +880,7 @@ export default function KairoPlannerPwa() {
         isDark={theme === "dark"}
         soundEnabled={settings.soundEnabled}
         bannerImage={settings.bannerImage ?? DEFAULT_BANNER_IMAGE}
+        avatarImage={settings.avatarImage ?? DEFAULT_AVATAR_IMAGE}
         userEmail={cloudUserEmail}
         userName={settings.userName}
         onClose={() => setAuthModalOpen(false)}
@@ -862,6 +890,9 @@ export default function KairoPlannerPwa() {
         }
         onChangeBannerImage={(next) =>
           setSettings((prev) => ({ ...prev, bannerImage: next }))
+        }
+        onChangeAvatarImage={(next) =>
+          setSettings((prev) => ({ ...prev, avatarImage: next }))
         }
         onUpdateUserName={(name) =>
           setSettings((prev) => ({ ...prev, userName: name }))
@@ -905,6 +936,10 @@ export default function KairoPlannerPwa() {
           setCloudUserId(null);
           setCloudUserEmail(null);
           setCloudState("signed_out");
+          lastSyncedTasksRef.current = [];
+          setTasks([]);
+          setSettings(DEFAULT_SETTINGS);
+          setIsDemoData(false);
           showToast("Sesión cerrada");
         }}
       />

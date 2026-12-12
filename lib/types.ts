@@ -184,6 +184,8 @@ export interface AppSettings {
   categories?: CategoryConfig[];
   /** Custom user header banner image (URL or compressed data URL), or "" when disabled */
   bannerImage?: string | null;
+  /** Custom user profile avatar image (URL or compressed data URL) */
+  avatarImage?: string | null;
 }
 
 export interface PlannerStorageData {

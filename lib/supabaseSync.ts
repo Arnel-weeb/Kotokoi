@@ -55,6 +55,7 @@ interface DbUserSettingsRow {
   daily_focus_goal_min: number;
   categories?: unknown;
   banner_image?: string | null;
+  avatar_image?: string | null;
 }
 
 function isEnergy(v: string): v is EnergyLevel {
@@ -133,6 +134,8 @@ function rowToFocusSession(row: DbFocusSessionRow): FocusSessionRecord {
 export interface AuthUserInfo {
   userId: string;
   email: string | null;
+  fullName?: string | null;
+  avatarUrl?: string | null;
 }
 
 export interface AuthActionResult {
@@ -140,6 +143,26 @@ export interface AuthActionResult {
   email: string | null;
   error: string | null;
   needsEmailConfirmation?: boolean;
+}
+
+function extractUserMeta(meta: unknown): {
+  fullName: string | null;
+  avatarUrl: string | null;
+} {
+  if (typeof meta !== "object" || meta === null) {
+    return { fullName: null, avatarUrl: null };
+  }
+  const rec = meta as Record<string, unknown>;
+  const nameRaw = rec.full_name ?? rec.display_name ?? rec.name;
+  const avatarRaw = rec.avatar_url ?? rec.picture;
+  return {
+    fullName:
+      typeof nameRaw === "string" && nameRaw.trim() ? nameRaw.trim() : null,
+    avatarUrl:
+      typeof avatarRaw === "string" && avatarRaw.trim()
+        ? avatarRaw.trim()
+        : null,
+  };
 }
 
 function translateAuthError(message: string): string {
@@ -168,13 +191,38 @@ export async function getCurrentSupabaseUser(): Promise<AuthUserInfo | null> {
   try {
     const { data, error } = await supabase.auth.getUser();
     if (error || !data.user) return null;
+    const meta = extractUserMeta(data.user.user_metadata);
     return {
       userId: data.user.id,
       email: data.user.email ?? null,
+      fullName: meta.fullName,
+      avatarUrl: meta.avatarUrl,
     };
   } catch {
     return null;
   }
+}
+
+export async function signInWithGoogle(): Promise<{ error: string | null }> {
+  const supabase = getSupabaseBrowserClient();
+  if (!supabase) {
+    return { error: "Supabase no está configurado en este entorno." };
+  }
+  const redirectTo =
+    typeof window !== "undefined" ? window.location.origin : undefined;
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: {
+      redirectTo,
+      queryParams: {
+        prompt: "select_account",
+      },
+    },
+  });
+  if (error) {
+    return { error: "No se pudo iniciar sesión con Google. Verifica el proveedor en Supabase." };
+  }
+  return { error: null };
 }
 
 export async function signInWithEmail(
@@ -260,9 +308,12 @@ export function onSupabaseAuthChange(
   if (!supabase) return () => {};
   const { data } = supabase.auth.onAuthStateChange((_event, session) => {
     if (session?.user?.id) {
+      const meta = extractUserMeta(session.user.user_metadata);
       callback({
         userId: session.user.id,
         email: session.user.email ?? null,
+        fullName: meta.fullName,
+        avatarUrl: meta.avatarUrl,
       });
     } else {
       callback(null);
@@ -303,7 +354,7 @@ export async function fetchCloudPlannerData(
       supabase
         .from("user_settings")
         .select(
-          "user_id,user_name,sound_enabled,show_completed,daily_focus_goal_min,categories,banner_image"
+          "user_id,user_name,sound_enabled,show_completed,daily_focus_goal_min,categories,banner_image,avatar_image"
         )
         .eq("user_id", userId)
         .maybeSingle(),
@@ -336,6 +387,10 @@ export async function fetchCloudPlannerData(
             typeof rawSettings.banner_image === "string"
               ? rawSettings.banner_image
               : DEFAULT_SETTINGS.bannerImage,
+          avatarImage:
+            typeof rawSettings.avatar_image === "string"
+              ? rawSettings.avatar_image
+              : DEFAULT_SETTINGS.avatarImage,
         }
       : null;
 
@@ -442,6 +497,7 @@ export async function upsertSettingsToCloud(
         daily_focus_goal_min: settings.dailyFocusGoalMin,
         categories: resolveCategories(settings.categories),
         banner_image: settings.bannerImage ?? DEFAULT_SETTINGS.bannerImage ?? null,
+        avatar_image: settings.avatarImage ?? DEFAULT_SETTINGS.avatarImage ?? null,
       },
       { onConflict: "user_id" }
     );

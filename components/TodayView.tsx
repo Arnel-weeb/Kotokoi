@@ -30,6 +30,7 @@ export interface TodayViewProps {
   tasks: Task[];
   todayKey: string;
   userName?: string;
+  avatarImage?: string;
   categories: CategoryConfig[];
   isDemoData: boolean;
   showCompleted: boolean;
@@ -73,6 +74,7 @@ export function TodayView({
   tasks,
   todayKey,
   userName = "Koi Torres",
+  avatarImage = "/avatar.png",
   categories,
   isDemoData,
   showCompleted,
@@ -403,7 +405,7 @@ export function TodayView({
       <section className="flex items-center gap-3.5">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/avatar.png"
+          src={avatarImage || "/avatar.png"}
           alt={userName || "Koi Torres"}
           className="w-14 h-14 rounded-2xl object-cover shadow-[0_6px_18px_-4px_rgba(0,0,0,0.18)] border border-[#F0F0F0] dark:border-[#262626] shrink-0"
         />

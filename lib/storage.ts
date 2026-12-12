@@ -11,6 +11,7 @@ export const STORAGE_KEY = "kairo_planner_v1";
 export const THEME_KEY = "kairo_theme_v2";
 
 export const DEFAULT_BANNER_IMAGE = "/default-banner.jpg";
+export const DEFAULT_AVATAR_IMAGE = "/avatar.png";
 
 export const DEFAULT_SETTINGS: AppSettings = {
   userName: "",
@@ -19,6 +20,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   dailyFocusGoalMin: 90,
   categories: DEFAULT_CATEGORIES,
   bannerImage: DEFAULT_BANNER_IMAGE,
+  avatarImage: DEFAULT_AVATAR_IMAGE,
 };
 
 export function createId(prefix = "t"): string {
